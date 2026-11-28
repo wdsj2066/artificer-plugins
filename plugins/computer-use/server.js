@@ -158,7 +158,8 @@ param(
   [Parameter(Mandatory=$true)][string]$StopFlag,
   [string]$Heartbeat = '',
   [string]$PidFile = '',
-  [int]$TimeoutSec = 600
+  [int]$TimeoutSec = 600,
+  [switch]$HideBanner
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -246,53 +247,40 @@ public class CornerWindow : Form {
     }
   }
 
-  public void PaintCorner(string mode, Color color, int radius, float scale) {
+  public void PaintCorner(string mode, Color color, float scale) {
     int s = Width;
     using (Bitmap bmp = new Bitmap(s, s, PixelFormat.Format32bppArgb)) {
+      // 两条屏幕边缘各自向内衰减，再沿边缘逐渐淡出。
+      float[] along = new float[s];
+      float[] inward = new float[s];
+      for (int i = 0; i < s; i++) {
+        along[i] = 1f - (float)i / Math.Max(1, s - 1);
+        float edge = Math.Max(0f, 1f - i / (s * 0.55f));
+        inward[i] = edge * edge;
+      }
+      for (int y = 0; y < s; y++) {
+        for (int x = 0; x < s; x++) {
+          float topGlow = along[x] * inward[y];
+          float leftGlow = along[y] * inward[x];
+          int alpha = (int)Math.Round(64f * (topGlow + leftGlow - topGlow * leftGlow));
+          if (alpha > 0) bmp.SetPixel(x, y, Color.FromArgb(alpha, color));
+        }
+      }
       using (Graphics g = Graphics.FromImage(bmp)) {
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Color.Transparent);
-        if (mode == "tr") { g.TranslateTransform(s, 0); g.ScaleTransform(-1, 1); }
-        else if (mode == "bl") { g.TranslateTransform(0, s); g.ScaleTransform(1, -1); }
-        else if (mode == "br") { g.TranslateTransform(s, s); g.ScaleTransform(-1, -1); }
-
-        float d = radius * 2f;
-        using (GraphicsPath corner = new GraphicsPath()) {
-          corner.AddLine(0, 0, radius, 0);
-          corner.AddArc(0, 0, d, d, 270, -90);
-          corner.AddLine(0, radius, 0, 0);
-          corner.CloseFigure();
-          using (PathGradientBrush pg = new PathGradientBrush(corner)) {
-            pg.CenterPoint = new PointF(0, 0);
-            pg.CenterColor = Color.FromArgb(158, color);
-            pg.SurroundColors = new Color[] { Color.FromArgb(28, color) };
-            pg.FocusScales = new PointF(0.22f, 0.22f);
-            g.FillPath(pg, corner);
-          }
-        }
-
-        using (GraphicsPath arc = new GraphicsPath()) {
-          arc.AddArc(0, 0, d, d, 270, -90);
-          using (Pen halo = new Pen(Color.FromArgb(34, color), 13f * scale))
-          using (Pen soft = new Pen(Color.FromArgb(78, color), 6f * scale))
-          using (Pen edge = new Pen(Color.FromArgb(196, color), 2.2f * scale)) {
-            g.DrawPath(halo, arc);
-            g.DrawPath(soft, arc);
-            g.DrawPath(edge, arc);
-          }
-        }
-
-        float len = 150f * scale;
         float thick = 2.2f * scale;
-        RectangleF top = new RectangleF(radius, 0, len, thick);
+        RectangleF top = new RectangleF(0, 0, s, thick);
         using (LinearGradientBrush lg = new LinearGradientBrush(top, Color.FromArgb(150, color), Color.FromArgb(0, color), LinearGradientMode.Horizontal)) {
           g.FillRectangle(lg, top);
         }
-        RectangleF left = new RectangleF(0, radius, thick, len);
+        RectangleF left = new RectangleF(0, 0, thick, s);
         using (LinearGradientBrush lg2 = new LinearGradientBrush(left, Color.FromArgb(150, color), Color.FromArgb(0, color), LinearGradientMode.Vertical)) {
           g.FillRectangle(lg2, left);
         }
       }
+      if (mode == "tr") bmp.RotateFlip(RotateFlipType.RotateNoneFlipX);
+      else if (mode == "bl") bmp.RotateFlip(RotateFlipType.RotateNoneFlipY);
+      else if (mode == "br") bmp.RotateFlip(RotateFlipType.RotateNoneFlipXY);
       Apply(bmp);
     }
   }
@@ -336,16 +324,13 @@ if ($PidFile -ne '') {
 $dpi = [MouseGuard]::Dpi()
 $scale = [double]$dpi / 96.0
 
-$amber = [System.Drawing.Color]::FromArgb(255, 121, 167, 255)
-$amberDim = [System.Drawing.Color]::FromArgb(110, 58, 96, 168)
+$accent = [System.Drawing.Color]::FromArgb(255, 112, 163, 255)
 $textMain = [System.Drawing.Color]::FromArgb(216, 231, 255)
 $textSub = [System.Drawing.Color]::FromArgb(146, 158, 182)
 $ink = [System.Drawing.Color]::FromArgb(18, 21, 27)
-$danger = [System.Drawing.Color]::FromArgb(198, 64, 64)
-$stroke = [System.Drawing.Color]::FromArgb(120, 121, 167, 255)
+$danger = [System.Drawing.Color]::FromArgb(151, 53, 64)
 
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 
 function Px([double]$value) { return [int][Math]::Round($value * $scale) }
 
@@ -368,26 +353,26 @@ function New-RoundedRegion([int]$rw, [int]$rh, [int]$rr) {
 
 $forms = New-Object System.Collections.ArrayList
 
-$cornerRadius = Px 26
-$cornerSize = Px 210
+$cornerSize = [int][Math]::Min((Px 270), [Math]::Floor([Math]::Min($area.Width, $area.Height) / 2))
 function New-Corner([string]$mode, [int]$cx, [int]$cy) {
   $w = New-Object CornerWindow
   $w.Width = $cornerSize
   $w.Height = $cornerSize
   $w.Left = $cx
   $w.Top = $cy
-  $w.PaintCorner($mode, $amber, $cornerRadius, [float]$scale)
+  $w.PaintCorner($mode, $accent, [float]$scale)
   $w.Show()
   return $w
 }
 
 [void]$forms.Add((New-Corner 'tl' $area.Left ($area.Top - 0)))
 [void]$forms.Add((New-Corner 'tr' ($area.Right - $cornerSize) $area.Top))
-[void]$forms.Add((New-Corner 'bl' $area.Left ($work.Bottom - $cornerSize)))
-[void]$forms.Add((New-Corner 'br' ($area.Right - $cornerSize) ($work.Bottom - $cornerSize)))
+[void]$forms.Add((New-Corner 'bl' $area.Left ($area.Bottom - $cornerSize)))
+[void]$forms.Add((New-Corner 'br' ($area.Right - $cornerSize) ($area.Bottom - $cornerSize)))
 
-$pw = Px 452
-$ph = Px 48
+$pw = Px 348
+$ph = Px 54
+$pillRadius = Px 16
 $pill = New-Object System.Windows.Forms.Form
 $pill.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::None
 $pill.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
@@ -399,23 +384,8 @@ $pill.Width = $pw
 $pill.Height = $ph
 $pill.Left = $area.Left + [int](($area.Width - $pw) / 2)
 $pill.Top = $area.Top + (Px 16)
-$pill.Region = New-RoundedRegion $pw $ph ([int]($ph / 2))
+$pill.Region = New-RoundedRegion $pw $ph $pillRadius
 $pill.Opacity = 0.94
-
-$pill.Add_Paint({
-  $g = $_.Graphics
-  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-  $pen = New-Object System.Drawing.Pen($stroke, [float](1.4 * $scale))
-  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $d = $ph - 2
-  $path.AddArc(0.7, 0.7, $d, $d, 180, 90)
-  $path.AddArc($pw - $d - 0.7, 0.7, $d, $d, 270, 90)
-  $path.AddArc($pw - $d - 0.7, $ph - $d - 0.7, $d, $d, 0, 90)
-  $path.AddArc(0.7, $ph - $d - 0.7, $d, $d, 90, 90)
-  $g.DrawPath($pen, $path)
-  $pen.Dispose()
-  $path.Dispose()
-})
 
 $dotSize = Px 9
 $dot = New-Object System.Windows.Forms.Panel
@@ -423,7 +393,7 @@ $dot.Width = $dotSize
 $dot.Height = $dotSize
 $dot.Left = Px 22
 $dot.Top = [int](($ph - $dotSize) / 2)
-$dot.BackColor = $amber
+$dot.BackColor = $accent
 $dot.Region = New-RoundedRegion $dotSize $dotSize ([int]($dotSize / 2))
 $pill.Controls.Add($dot)
 
@@ -431,8 +401,8 @@ $titleFontSize = 14.5
 $title = New-Object System.Windows.Forms.Label
 $title.AutoSize = $false
 $title.Left = Px 40
-$title.Top = Px 7
-$title.Width = Px 268
+$title.Top = Px 8
+$title.Width = Px 185
 $title.Height = Px 22
 $title.ForeColor = $textMain
 $title.Font = New-PxFont $titleFontSize $true
@@ -442,16 +412,16 @@ $pill.Controls.Add($title)
 $sub = New-Object System.Windows.Forms.Label
 $sub.AutoSize = $false
 $sub.Left = Px 40
-$sub.Top = Px 27
-$sub.Width = Px 300
+$sub.Top = Px 30
+$sub.Width = Px 185
 $sub.Height = Px 18
 $sub.ForeColor = $textSub
 $sub.Font = New-PxFont 11.5 $false
-$sub.Text = '按 Esc 键停止'
+$sub.Text = 'Esc · 退出接管'
 $pill.Controls.Add($sub)
 
-$btnW = Px 78
-$btnH = Px 30
+$btnW = Px 93
+$btnH = Px 32
 $btn = New-Object System.Windows.Forms.Label
 $btn.AutoSize = $false
 $btn.Width = $btnW
@@ -462,9 +432,9 @@ $btn.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
 $btn.BackColor = $danger
 $btn.ForeColor = [System.Drawing.Color]::White
 $btn.Font = New-PxFont 12.5 $true
-$btn.Text = '停止'
+$btn.Text = '停止接管'
 $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
-$btn.Region = New-RoundedRegion $btnW $btnH ([int]($btnH / 2))
+$btn.Region = New-RoundedRegion $btnW $btnH (Px 9)
 $pill.Controls.Add($btn)
 
 $stopAction = {
@@ -474,7 +444,7 @@ $stopAction = {
 $btn.Add_Click($stopAction)
 $pill.Add_Click($stopAction)
 
-$pill.Show()
+if (-not $HideBanner) { $pill.Show() }
 [void]$forms.Add($pill)
 
 $escOk = $false
@@ -482,14 +452,6 @@ try { $escOk = [EscWatch]::Start() } catch { $escOk = $false }
 $hkOk = $false
 try { $hkOk = [MouseGuard]::TryRegister($pill.Handle) } catch { $hkOk = $false }
 if (-not $escOk) { $sub.Text = '点“停止”或按 Ctrl+Alt+Q 结束' }
-
-$script:pulse = 0
-$blink = New-Object System.Windows.Forms.Timer
-$blink.Interval = 800
-$blink.Add_Tick({
-  $script:pulse = 1 - $script:pulse
-  if ($script:pulse -eq 0) { $dot.BackColor = $amber } else { $dot.BackColor = $amberDim }
-})
 
 $watch = New-Object System.Windows.Forms.Timer
 $watch.Interval = 150
@@ -518,12 +480,11 @@ $timer.Add_Tick({
   }
 })
 
-$blink.Start()
 $watch.Start()
 $timer.Start()
-[System.Windows.Forms.Application]::Run($pill)
+if ($HideBanner) { [System.Windows.Forms.Application]::Run() }
+else { [System.Windows.Forms.Application]::Run($pill) }
 
-$blink.Stop()
 $watch.Stop()
 $timer.Stop()
 try { [EscWatch]::Stop() } catch { }
@@ -686,14 +647,15 @@ function ensureGuardScript() {
   return file
 }
 
-function startGuard(timeoutSec) {
+function startGuard(timeoutSec, hideBanner) {
   const scriptFile = ensureGuardScript()
   const outFd = fs.openSync(path.join(GUARD_DIR, 'guard.out.log'), 'a')
   const errFd = fs.openSync(path.join(GUARD_DIR, 'guard.err.log'), 'a')
   const child = spawn(
     'powershell.exe',
     ['-STA', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptFile,
-      '-StopFlag', STOP_FLAG, '-Heartbeat', HEARTBEAT, '-PidFile', GUARD_PID, '-TimeoutSec', String(timeoutSec)],
+      '-StopFlag', STOP_FLAG, '-Heartbeat', HEARTBEAT, '-PidFile', GUARD_PID, '-TimeoutSec', String(timeoutSec),
+      ...(hideBanner ? ['-HideBanner'] : [])],
     { detached: false, stdio: ['ignore', outFd, errFd], windowsHide: true }
   )
   lastSpawnPid = child.pid || 0
@@ -737,7 +699,14 @@ async function requireControl() {
   return { ok: true }
 }
 
-async function beginControl(ctx, params = {}) {
+let pendingBegin
+
+function beginControl(ctx, params = {}) {
+  if (!pendingBegin) pendingBegin = startControl(ctx, params).finally(() => { pendingBegin = undefined })
+  return pendingBegin
+}
+
+async function startControl(ctx, params) {
   const settings = await readSettings(ctx)
   const raw = toInt(params.timeoutSec ?? settings.idleTimeoutSec, 600)
   const timeoutSec = Math.min(600, Math.max(15, raw))
@@ -745,8 +714,24 @@ async function beginControl(ctx, params = {}) {
   clearStop()
   touchHeartbeat()
   let waitedMs = 0
+  let electronBanner = false
   if (!guardAlive()) {
-    startGuard(timeoutSec)
+    try {
+      electronBanner = await ctx.rpc?.call('showTakeoverBanner') === true
+    } catch {
+      // 独立 API 或旧版桌面宿主由原生进程显示提示。
+    }
+    const reason = readStop()
+    if (reason) {
+      if (electronBanner) await ctx.rpc.call('closeTakeoverBanner').catch(() => {})
+      return { success: false, controlling: false, error: stopMessage(reason) }
+    }
+    try {
+      startGuard(timeoutSec, electronBanner)
+    } catch (error) {
+      if (electronBanner) await ctx.rpc.call('closeTakeoverBanner').catch(() => {})
+      throw error
+    }
     const started = Date.now()
     while (Date.now() - started < 9000) {
       await sleep(250)
@@ -755,7 +740,16 @@ async function beginControl(ctx, params = {}) {
     waitedMs = Date.now() - started
   }
   touchHeartbeat()
-  const alive = guardAlive()
+  const alive = controlStatus().controlling
+  if (electronBanner) {
+    try {
+      if (alive && await ctx.rpc.call('watchTakeoverBanner') !== true) throw new Error('接管提示窗口已关闭')
+      if (!alive) await ctx.rpc.call('closeTakeoverBanner')
+    } catch {
+      await endControl()
+      return { success: false, controlling: false, error: '接管提示窗口不可用，已结束接管。' }
+    }
+  }
   appendGuardLog({ event: 'begin', alive, waitedMs, pid: readGuardPid(), spawnPid: lastSpawnPid, spawnError: lastSpawnError })
   return {
     success: alive,
@@ -791,6 +785,9 @@ function controlStatus() {
 }
 
 export function register(ctx) {
+  ctx.rpc?.handle('takeoverStatus', controlStatus)
+  ctx.rpc?.handle('endTakeover', endControl)
+  ctx.disposeWithPlugin?.(() => guardAlive() ? endControl() : undefined)
   const buttonSchema = {
     type: 'string',
     enum: ['left', 'right', 'middle'],

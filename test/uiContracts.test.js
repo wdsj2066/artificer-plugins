@@ -19,6 +19,7 @@ vi.mock('../plugins/statistics/view.vue', () => ({ default: { name: 'PluginPage'
 vi.mock('../plugins/terminal/view.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/token-usage/TokenUsageFooter.vue', () => ({ default: { name: 'TokenUsageFooter' } }))
 vi.mock('../plugins/computer-use/page.vue', () => ({ default: { name: 'PluginPage' } }))
+vi.mock('../plugins/computer-use/TakeoverBanner.vue', () => ({ default: { name: 'TakeoverBanner' } }))
 vi.mock('../plugins/skillhub-market/MarketDialog.vue', () => ({ default: { name: 'MarketDialog' } }))
 vi.mock('../plugins/skillhub-market/PageWrapper.vue', () => ({ default: { name: 'PageWrapper' } }))
 vi.mock('../plugins/trace-viewer/views/App.vue', () => ({ default: { name: 'PluginPage' } }))

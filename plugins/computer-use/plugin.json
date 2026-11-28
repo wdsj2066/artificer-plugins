@@ -5,20 +5,13 @@
   "description": "让 AI 直接操作电脑：接管后移动、点击、拖拽、滚轮，屏幕四角显示蓝色渐变提示，按 Esc 随时停止。",
   "entrypoints": {
     "web": "web.js",
-    "api": "server.js"
+    "api": "server.js",
+    "electron": "electron.js"
   },
   "engines": {
     "artificer": ">=1.1.22"
   },
   "ui": {
-    "navItems": [
-      {
-        "id": "computer-use.page",
-        "label": "电脑操作",
-        "icon": "mouse-pointer-click",
-        "route": "/plugin/computer-use"
-      }
-    ],
     "routes": [
       {
         "path": "/plugin/computer-use",
