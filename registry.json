@@ -20,7 +20,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/agent-mcp",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/agent-mcp-v0.1.6/agent-mcp-0.1.6.zip",
-      "sha256": "d1c969a86cd50b176cd783e4513ba8dc4d6bf10ab46900438ba1998c61246370"
+      "sha256": "3d1e7370143dab607921ede5a8adff2f883bc831a062341a0afb4e77fc659ebb"
     },
     {
       "id": "browser-automation",
@@ -130,7 +130,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/computer-use",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/computer-use-v0.2.1/computer-use-0.2.1.zip",
-      "sha256": "70440807c6d7698e9a4553ea9acf1dc849c9a3d528e82ed9ec77f87b16b0b9fb"
+      "sha256": "e1ebf8ae8130d1e33324984d995e6f707c0a88fffaeb9ce9305b2f9951916748"
     },
     {
       "id": "context-inspector",
@@ -364,7 +364,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/token-usage",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/token-usage-v1.1.1/token-usage-1.1.1.zip",
-      "sha256": "9b2f176ad94c959a0128495ebf50bd9e97971b1f282302262e5ccadab64c9f2b"
+      "sha256": "9fa930678d2b905a6d57257b67969df8247b56f907c4895c22a01bf5ff898c0e"
     },
     {
       "id": "trace-viewer",
