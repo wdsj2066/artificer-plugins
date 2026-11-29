@@ -24,6 +24,51 @@
 | `artificer_list_sessions` | 列出最近会话 |
 | `artificer_get_session` | 读取会话最近消息 |
 | `artificer_capabilities` | 查看宿主已启用的工具与知识库 |
+| `artificer_create_workspace` | 创建持久化工作区，需要名称与已存在的绝对文件夹路径 |
+
+### 创建工作区
+
+`artificer_create_workspace` 通过宿主 `POST /api/workspaces` 登记工作区，创建后会出现在 Artificer 的工作区列表中：
+
+```json
+{
+  "name": "支付服务",
+  "folders": ["C:\\work\\payments"],
+  "description": "支付团队主仓库"
+}
+```
+
+返回宿主的工作区记录（含 `id` 与规范化后的 `folders`）：
+
+```json
+{
+  "id": "ws_1a2b3c4d5e6f7890",
+  "name": "支付服务",
+  "type": "workspace",
+  "description": "支付团队主仓库",
+  "createdAt": 1730000000000,
+  "updatedAt": 1730000000000,
+  "folders": [{ "path": "C:\\work\\payments", "name": "payments" }]
+}
+```
+
+约束：
+
+- `name` 不能为空，首尾空白会被去掉。
+- `folders` 至少一项，必须是已存在的绝对目录路径。插件只校验，不会创建物理目录。
+- 重复文件夹路径等业务校验由宿主完成，失败时直接把宿主错误返回给调用方。
+- `description` 可省略，省略时按宿主约定传 `null`。
+
+拿到返回记录中的 `folders[].path` 后，可在新建任务时作为 `workspace_path` 传入，让该任务的会话以这个目录作为工作目录：
+
+```json
+{
+  "task": "修复支付回调的幂等性问题并补充测试",
+  "workspace_path": "C:\\work\\payments"
+}
+```
+
+`workspace_path` 只对新建会话生效（不要同时传 `session_id`），宿主会再次校验目录是否存在。工作区记录持久保存在工作区列表中，`workspace_path` 指定的是本次任务实际读写的工作目录。
 
 ## 鉴权与安全
 

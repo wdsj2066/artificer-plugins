@@ -12,7 +12,7 @@ import { AgentTaskRunner } from './taskRunner.js'
 import { buildAgentTools } from './tools.js'
 
 const SERVER_NAME = 'artificer-agent'
-const SERVER_VERSION = '0.1.5'
+const SERVER_VERSION = '0.1.6'
 const DEFAULT_PORT = 8092
 const TOKEN_KEY = 'accessToken'
 const LOCAL_ADDRESSES = ['127.0.0.1', '::1', '::ffff:127.0.0.1']

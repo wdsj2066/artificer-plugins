@@ -4,6 +4,9 @@
  * 工具只做参数校验和宿主 API 调用，实际 Agent 行为由 Artificer 自身的
  * 智能体、技能与安全策略决定，插件不复制也不绕过这套机制。
  */
+import { isAbsolute } from 'node:path'
+import { stat } from 'node:fs/promises'
+
 const MAX_MESSAGE_CHARS = 6000
 const MAX_LIST_ITEMS = 100
 
@@ -24,6 +27,37 @@ function truncateMessageContent(message) {
     timestamp: message?.timestamp || null,
     semantic_type: message?.semantic_type || null
   }
+}
+
+/**
+ * 校验工作区文件夹：必须是已存在的绝对目录。
+ * 只检查调用方能观察到的文件系统状态，不创建目录；重复路径交给宿主判断。
+ */
+async function normalizeWorkspaceFolders(folders) {
+  if (!Array.isArray(folders) || folders.length === 0) {
+    throw new Error('folders 必须是非空数组，至少包含一个已存在的文件夹绝对路径')
+  }
+  const normalized = []
+  for (const item of folders) {
+    if (typeof item !== 'string' || !item.trim()) {
+      throw new Error('文件夹路径必须是非空字符串')
+    }
+    const folderPath = item.trim()
+    if (!isAbsolute(folderPath)) {
+      throw new Error(`文件夹路径必须是绝对路径：${folderPath}`)
+    }
+    let info
+    try {
+      info = await stat(folderPath)
+    } catch {
+      throw new Error(`文件夹不存在或无法访问：${folderPath}`)
+    }
+    if (!info.isDirectory()) {
+      throw new Error(`路径不是文件夹：${folderPath}`)
+    }
+    normalized.push(folderPath)
+  }
+  return normalized
 }
 
 export function buildAgentTools({ upstream, runner }) {
@@ -249,6 +283,41 @@ export function buildAgentTools({ upstream, runner }) {
           tools,
           skills
         }
+      }
+    },
+    {
+      name: 'artificer_create_workspace',
+      description:
+        '在本机 Artificer 中创建一个持久化工作区，创建后可在工作区列表中看到。需要非空名称、一个或多个已存在的绝对文件夹路径，可选描述。只登记文件夹，不会创建或修改任何物理目录；重复路径等业务校验由宿主完成，失败时返回宿主错误。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '工作区名称，不能为空' },
+          folders: {
+            type: 'array',
+            minItems: 1,
+            items: { type: 'string' },
+            description: '一个或多个已存在的绝对文件夹路径'
+          },
+          description: { type: 'string', description: '可选的工作区描述' }
+        },
+        required: ['name', 'folders'],
+        additionalProperties: false
+      },
+      async handler(args) {
+        const name = typeof args.name === 'string' ? args.name.trim() : ''
+        if (!name) throw new Error('工作区名称不能为空')
+        const folders = await normalizeWorkspaceFolders(args.folders)
+        let description = null
+        if (args.description !== undefined && args.description !== null) {
+          if (typeof args.description !== 'string') throw new Error('description 必须是字符串')
+          description = args.description
+        }
+        return upstream.request('/api/workspaces', {
+          method: 'POST',
+          body: { name, folders, description },
+          timeoutMs: 15000
+        })
       }
     }
   ]
