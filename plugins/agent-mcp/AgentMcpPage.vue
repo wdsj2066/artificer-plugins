@@ -461,9 +461,9 @@ onUnmounted(() => {
 }
 
 .view-inner {
-  max-width: 1080px;
+  max-width: 940px;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  padding: 20px 32px 40px;
   display: flex;
   flex-direction: column;
   gap: 14px;
