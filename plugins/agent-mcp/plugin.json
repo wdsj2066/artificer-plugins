@@ -1,7 +1,7 @@
 {
   "id": "agent-mcp",
   "name": "Agent MCP",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
   "author": "Artificer",
   "icon": "plug",
