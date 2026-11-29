@@ -4,7 +4,7 @@
       "id": "agent-mcp",
       "name": "Agent MCP",
       "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "author": "Artificer",
       "entrypoints": {
         "api": "server.js",
@@ -19,8 +19,8 @@
         "artificer": ">=1.1.22"
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/agent-mcp",
-      "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/agent-mcp-v0.1.5/agent-mcp-0.1.5.zip",
-      "sha256": "0b335c302163cdc92b07126507c48d1b912f634485af3c3d8cc34c207d7ae6bb"
+      "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/agent-mcp-v0.1.6/agent-mcp-0.1.6.zip",
+      "sha256": "d1c969a86cd50b176cd783e4513ba8dc4d6bf10ab46900438ba1998c61246370"
     },
     {
       "id": "browser-automation",
@@ -130,7 +130,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/computer-use",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/computer-use-v0.2.1/computer-use-0.2.1.zip",
-      "sha256": "21a0b23bc8d989ac288cc2e12092121bda8d6a4d82ffe32031afc65b68df02f8"
+      "sha256": "70440807c6d7698e9a4553ea9acf1dc849c9a3d528e82ed9ec77f87b16b0b9fb"
     },
     {
       "id": "context-inspector",
@@ -364,7 +364,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/token-usage",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/token-usage-v1.1.1/token-usage-1.1.1.zip",
-      "sha256": "90dedad37ba99975742a1aa9bb12bffe95b01099e5fab5f9df1bcee63e98abfc"
+      "sha256": "9b2f176ad94c959a0128495ebf50bd9e97971b1f282302262e5ccadab64c9f2b"
     },
     {
       "id": "trace-viewer",
