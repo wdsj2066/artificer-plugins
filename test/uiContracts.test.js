@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+vi.mock('../plugins/agent-mcp/AgentMcpPage.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/browser-automation/panel.vue', () => ({ default: { name: 'PluginPanel' } }))
 vi.mock('../plugins/browser-automation/start-result.vue', () => ({ default: { name: 'StartResult' } }))
 vi.mock('../plugins/browser-automation/screenshot-result.vue', () => ({ default: { name: 'ScreenshotResult' } }))

@@ -1,0 +1,76 @@
+{
+  "id": "agent-mcp",
+  "name": "Agent MCP",
+  "version": "0.1.5",
+  "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
+  "author": "Artificer",
+  "icon": "plug",
+  "permissions": [
+    "network",
+    "routes",
+    "settings"
+  ],
+  "entrypoints": {
+    "api": "server.js",
+    "web": "web.js"
+  },
+  "ui": {
+    "navItems": [
+      {
+        "id": "agent-mcp",
+        "label": "Agent MCP",
+        "icon": "plug",
+        "route": "/plugin/agent-mcp"
+      }
+    ]
+  },
+  "settings": {
+    "title": "Agent MCP 服务",
+    "fields": [
+      {
+        "key": "host",
+        "label": "监听地址（修改后重启插件或点击页面重启生效）",
+        "type": "string",
+        "defaultValue": "127.0.0.1",
+        "description": "默认仅本机可访问。改为 0.0.0.0 会暴露到局域网，请确认令牌与网络环境安全"
+      },
+      {
+        "key": "port",
+        "label": "监听端口（默认 8092，被占用时自动顺延）",
+        "type": "number",
+        "defaultValue": 8092,
+        "description": "同一台机器同时运行多个 Artificer 实例时，后启动的实例会自动改用下一个可用端口；页面会显示实际端口"
+      },
+      {
+        "key": "upstream",
+        "label": "本机 Artificer API（留空自动探测）",
+        "type": "string",
+        "defaultValue": "",
+        "description": "留空时依次使用宿主注入的 API_PORT、上次探测结果和 45873/45874；仅在需要指向其他实例时填写"
+      },
+      {
+        "key": "gatewayToken",
+        "label": "本机 API 网关令牌（如已启用）",
+        "type": "password",
+        "defaultValue": ""
+      },
+      {
+        "key": "autoApprove",
+        "label": "自动执行需要确认的工具（高风险）",
+        "type": "boolean",
+        "defaultValue": false,
+        "description": "关闭时外部调用遇到确认级操作会暂停并返回 needs_input，由调用方通过 artificer_reply 批准；开启后直接放行，block 级安全策略仍然生效"
+      },
+      {
+        "key": "taskTimeoutSec",
+        "label": "单任务最长运行时间（秒）",
+        "type": "number",
+        "defaultValue": 1800,
+        "description": "超过该时长会自动中止任务，避免外部调用占用会话不放"
+      }
+    ]
+  },
+  "engines": {
+    "artificer": ">=1.1.22"
+  }
+}
