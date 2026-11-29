@@ -1,6 +1,28 @@
 {
   "plugins": [
     {
+      "id": "agent-mcp",
+      "name": "Agent MCP",
+      "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
+      "version": "0.1.5",
+      "author": "Artificer",
+      "entrypoints": {
+        "api": "server.js",
+        "web": "web.js"
+      },
+      "permissions": [
+        "network",
+        "routes",
+        "settings"
+      ],
+      "engines": {
+        "artificer": ">=1.1.22"
+      },
+      "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/agent-mcp",
+      "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/agent-mcp-v0.1.5/agent-mcp-0.1.5.zip",
+      "sha256": "0b335c302163cdc92b07126507c48d1b912f634485af3c3d8cc34c207d7ae6bb"
+    },
+    {
       "id": "browser-automation",
       "name": "网页预览与控制",
       "description": "通过 Chromium CDP 和 Puppeteer 控制预览网页，处理原生确认框，并支持网页与整个桌面截图；截图可临时提供给视觉模型，自动化操作在预览中显示指针",
@@ -99,7 +121,8 @@
       "version": "0.2.1",
       "entrypoints": {
         "web": "web.js",
-        "api": "server.js"
+        "api": "server.js",
+        "electron": "electron.js"
       },
       "permissions": [],
       "engines": {
@@ -107,7 +130,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/computer-use",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/computer-use-v0.2.1/computer-use-0.2.1.zip",
-      "sha256": "50e5b86900781aba47f925741d8de70f6c8119a89b2f028ba5f604aa063b3c19"
+      "sha256": "21a0b23bc8d989ac288cc2e12092121bda8d6a4d82ffe32031afc65b68df02f8"
     },
     {
       "id": "context-inspector",
@@ -341,7 +364,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/token-usage",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/token-usage-v1.1.1/token-usage-1.1.1.zip",
-      "sha256": "4801408b2e0d00a4fdb0b099c6e8aadc0732ac18b980d4e81f1c7d31c6dd6655"
+      "sha256": "90dedad37ba99975742a1aa9bb12bffe95b01099e5fab5f9df1bcee63e98abfc"
     },
     {
       "id": "trace-viewer",
