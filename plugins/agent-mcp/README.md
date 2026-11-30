@@ -72,8 +72,23 @@
 
 ## 鉴权与安全
 
-- 所有 MCP 请求必须携带令牌：`Authorization: Bearer <token>`、`X-Artificer-MCP-Token` 或 `?token=`。
-- 令牌由插件首次启动生成，可在插件页面查看、复制与轮换。
+插件同时支持两种认证方式：
+
+- **标准 OAuth 2.1**：供要求标准 OAuth 的 MCP 客户端使用。插件自动暴露受保护资源元数据与授权服务器元数据，支持动态客户端注册、授权码 + S256 PKCE、refresh token 轮换与撤销。客户端访问 `/mcp` 收到 401 后会按 `WWW-Authenticate` 的 `resource_metadata` 指引完成授权，浏览器打开本机同意页，核对客户端后点「批准」即可。
+- **静态令牌**：Claude Code、Codex、Cursor 等客户端使用 `Authorization: Bearer <token>`、`X-Artificer-MCP-Token` 或 `?token=`。令牌由插件首次启动生成，可在插件页面查看、复制与轮换。
+
+OAuth 端点：
+
+| 端点 | 用途 |
+|---|---|
+| `/.well-known/oauth-protected-resource` | 资源元数据（含 `/mcp` 子路径） |
+| `/.well-known/oauth-authorization-server` | 授权服务器元数据（兼容 OpenID 发现路径） |
+| `POST /oauth/register` | 动态客户端注册 |
+| `GET /oauth/authorize` | 授权码 + PKCE 同意页 |
+| `POST /oauth/token` | 换取与刷新令牌 |
+| `POST /oauth/revoke` | 撤销令牌 |
+
+OAuth access token 默认 1 小时有效，refresh token 30 天有效且每次刷新轮换；插件重启后仍可继续使用（只保存令牌摘要）。页面上的「全部断开」会立即撤销所有 OAuth 令牌，不影响静态令牌。
 - 默认只监听 `127.0.0.1`，管理接口额外校验本机来源与 Origin。
 - 「自动执行需要确认的工具」默认关闭：遇到确认级操作会返回 `needs_input`，由调用方用 `artificer_reply` 明确批准；`block` 级安全策略始终生效。
 - 令牌等同于 Agent 控制权，请勿提交到仓库或暴露到公网。
@@ -85,6 +100,14 @@
 ```powershell
 claude mcp add --transport http artificer http://127.0.0.1:8092/mcp --header "Authorization: Bearer <token>"
 ```
+
+### 标准 OAuth 客户端
+
+要求标准 OAuth 的 MCP 客户端直接填写 MCP 地址（本机 `http://127.0.0.1:8092/mcp`，或 `publicUrl` 对应的公网地址）。访问 `/mcp` 收到 401 后，客户端会按 `WWW-Authenticate` 的 `resource_metadata` 自动发现授权服务器，完成动态注册与授权；浏览器打开本机同意页，核对客户端名称与回调地址后点「批准」。
+
+通过反向代理或 HTTPS 隧道暴露到公网时：`host` 改为 `0.0.0.0`，把公网 HTTPS 地址填入 `publicUrl` 并重启插件。客户端访问的地址必须与 `publicUrl` 一致，否则授权元数据中的 `resource` 会校验失败。公网环境下动态注册是开放的，真正的安全边界是授权页上的批准动作；不认识客户端时请拒绝。
+
+部分客户端不支持动态注册，要求预先填写客户端 ID 与密钥：在插件页面的「标准 OAuth 认证」中填写客户端名称和该客户端给出的重定向 URI，点击「创建」，再把生成的客户端 ID 与密钥填回客户端。密钥只显示一次，丢失后删除客户端重建。
 
 ### Codex
 
@@ -125,6 +148,8 @@ env = { ARTIFICER_MCP_URL = "http://127.0.0.1:8092/mcp", ARTIFICER_MCP_TOKEN = "
 | `upstream` | 空 | 本机 Artificer API；留空自动探测 API_PORT / 45873 / 45874 |
 | `gatewayToken` | 空 | 宿主启用 API 网关鉴权时填写 |
 | `autoApprove` | `false` | 是否跳过确认级工具审批 |
+| `allowOAuth` | `true` | 是否启用标准 OAuth；关闭后仅接受静态令牌 |
+| `publicUrl` | 空 | OAuth 对外的 HTTPS 地址；留空时按请求 Host 推导，适合本机客户端 |
 | `taskTimeoutSec` | `1800` | 单任务最长运行时间，超时自动中止 |
 
 修改地址或端口后点击页面「重启服务」，或在插件管理中重新加载插件。

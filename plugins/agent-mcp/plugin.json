@@ -1,7 +1,7 @@
 {
   "id": "agent-mcp",
   "name": "Agent MCP",
-  "version": "0.1.7",
+  "version": "0.1.10",
   "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
   "author": "Artificer",
   "icon": "plug",
@@ -60,6 +60,20 @@
         "type": "boolean",
         "defaultValue": false,
         "description": "关闭时外部调用遇到确认级操作会暂停并返回 needs_input，由调用方通过 artificer_reply 批准；开启后直接放行，block 级安全策略仍然生效"
+      },
+      {
+        "key": "allowOAuth",
+        "label": "启用标准 OAuth 认证",
+        "type": "boolean",
+        "defaultValue": true,
+        "description": "开启后暴露 OAuth 元数据、动态注册与授权码流程，供要求标准 OAuth 的 MCP 客户端使用；原有静态令牌仍然有效"
+      },
+      {
+        "key": "publicUrl",
+        "label": "OAuth 公网地址（如 https://mcp.example.com）",
+        "type": "string",
+        "defaultValue": "",
+        "description": "通过反向代理或 HTTPS 隧道对外提供服务时填写公网 HTTPS 地址，作为 OAuth 的 issuer 与 resource；留空时按请求的 Host 推导，适合本机直连。填写后客户端访问的地址必须与之一致"
       },
       {
         "key": "taskTimeoutSec",

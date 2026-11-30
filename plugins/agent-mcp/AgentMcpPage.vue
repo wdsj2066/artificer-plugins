@@ -118,6 +118,93 @@
         <section class="panel">
           <div class="panel-head">
             <div class="panel-title">
+              <ShieldCheck :size="15" />
+              <h3>标准 OAuth 认证</h3>
+            </div>
+            <span class="panel-hint">{{ oauth.enabled ? '已启用 · 静态令牌仍可用' : '已关闭' }}</span>
+          </div>
+
+          <div class="kv-row">
+            <span class="kv-label">授权服务器</span>
+            <code class="kv-value">{{ oauth.issuer || '—' }}</code>
+            <n-button size="tiny" quaternary :disabled="!oauth.issuer" @click="copy(oauth.issuer, '授权服务器地址已复制')">
+              <template #icon><Copy :size="13" /></template>
+            </n-button>
+          </div>
+
+          <div class="kv-row">
+            <span class="kv-label">资源元数据</span>
+            <code class="kv-value">{{ oauth.metadataUrl || '—' }}</code>
+            <n-button size="tiny" quaternary :disabled="!oauth.metadataUrl" @click="copy(oauth.metadataUrl, '元数据地址已复制')">
+              <template #icon><Copy :size="13" /></template>
+            </n-button>
+          </div>
+
+          <div class="kv-row">
+            <span class="kv-label">已授权</span>
+            <code class="kv-value">{{ oauth.clients ?? 0 }} 个客户端 · {{ oauth.activeTokens ?? 0 }} 个有效令牌</code>
+            <n-popconfirm positive-text="断开" negative-text="取消" @positive-click="resetOAuth">
+              <template #trigger>
+                <n-button size="tiny" quaternary>
+                  <template #icon><ShieldOff :size="13" /></template>
+                  全部断开
+                </n-button>
+              </template>
+              所有 OAuth 客户端需重新授权，静态令牌不受影响
+            </n-popconfirm>
+          </div>
+
+          <div class="oauth-client-form">
+            <div class="oauth-form-row">
+              <n-input v-model:value="clientForm.clientName" class="oauth-input" size="small" placeholder="客户端名称" />
+              <n-input v-model:value="clientForm.redirectUri" class="oauth-input" size="small" placeholder="重定向 URI（从客户端复制）" />
+              <n-button size="small" type="primary" :loading="creatingClient" :disabled="!oauth.enabled" @click="createOAuthClient">创建</n-button>
+            </div>
+            <p class="oauth-hint">不支持动态注册的客户端：先粘贴其弹窗里的重定向 URI，创建后把客户端 ID 与密钥填回该客户端。</p>
+          </div>
+
+          <div v-if="createdClient" class="oauth-created">
+            <div class="kv-row">
+              <span class="kv-label">客户端 ID</span>
+              <code class="kv-value">{{ createdClient.clientId }}</code>
+              <n-button size="tiny" quaternary @click="copy(createdClient.clientId, '客户端 ID 已复制')">
+                <template #icon><Copy :size="13" /></template>
+              </n-button>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">客户端密钥</span>
+              <code class="kv-value">{{ createdClient.clientSecret }}</code>
+              <n-button size="tiny" quaternary @click="copy(createdClient.clientSecret, '客户端密钥已复制')">
+                <template #icon><Copy :size="13" /></template>
+              </n-button>
+            </div>
+            <p class="oauth-hint">密钥只显示一次，请立即复制；丢失后删除客户端重建。</p>
+          </div>
+
+          <div v-if="(oauth.clientList || []).length" class="oauth-client-list">
+            <div v-for="client in oauth.clientList" :key="client.clientId" class="oauth-client-item">
+              <div class="oauth-client-main">
+                <span class="oauth-client-name">{{ client.clientName }}</span>
+                <code class="oauth-client-id">{{ client.clientId }}</code>
+                <span class="oauth-client-redirect">{{ client.redirectUris.join(' · ') }}</span>
+              </div>
+              <n-popconfirm positive-text="删除" negative-text="取消" @positive-click="deleteOAuthClient(client.clientId)">
+                <template #trigger>
+                  <n-button size="tiny" quaternary>删除</n-button>
+                </template>
+                删除后该客户端的令牌立即失效
+              </n-popconfirm>
+            </div>
+          </div>
+
+          <p v-if="oauth.enabled" class="oauth-hint">
+            OAuth 默认按请求的 Host 推导地址；通过反向代理或 HTTPS 隧道访问时，请在插件设置里填写 publicUrl，确保客户端访问的地址与之一致。
+          </p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
               <Terminal :size="15" />
               <h3>客户端配置</h3>
             </div>
@@ -225,13 +312,15 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { NButton, NTooltip, NSpin, NPopconfirm, NConfigProvider, darkTheme, lightTheme } from 'naive-ui'
+import { NButton, NInput, NTooltip, NSpin, NPopconfirm, NConfigProvider, darkTheme, lightTheme } from 'naive-ui'
 import {
   Plug,
   RefreshCw,
   Copy,
   KeyRound,
   ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
   Play,
   Terminal,
   RotateCw,
@@ -250,6 +339,9 @@ const restarting = ref(false)
 const error = ref('')
 const showToken = ref(false)
 const activeTab = ref('claude-code')
+const clientForm = ref({ clientName: '', redirectUri: '' })
+const creatingClient = ref(false)
+const createdClient = ref(null)
 const toasts = ref([])
 let toastSeed = 0
 let toastTimer = null
@@ -283,6 +375,7 @@ const tabs = [
 
 const endpoint = computed(() => status.value?.endpoint || '')
 const token = computed(() => status.value?.token || '')
+const oauth = computed(() => status.value?.oauth || {})
 const running = computed(() => Boolean(status.value?.running))
 const tools = computed(() => status.value?.tools || [])
 const jobs = computed(() => status.value?.jobs?.jobs || [])
@@ -397,6 +490,54 @@ async function rotateToken() {
     notify('新令牌已生成，请更新客户端配置')
   } catch (rotateError) {
     notifyError(rotateError?.message || '轮换令牌失败')
+  }
+}
+
+async function createOAuthClient() {
+  const clientName = String(clientForm.value.clientName || '').trim()
+  const redirectUri = String(clientForm.value.redirectUri || '').trim()
+  if (!clientName || !redirectUri) {
+    notifyError('请填写客户端名称与重定向 URI')
+    return
+  }
+  creatingClient.value = true
+  try {
+    const data = await request('/oauth/clients', {
+      method: 'POST',
+      body: JSON.stringify({ clientName, redirectUris: [redirectUri] })
+    })
+    createdClient.value = data
+    clientForm.value = { clientName: '', redirectUri: '' }
+    await loadStatus(true)
+    notify('客户端已创建，请复制 ID 与密钥')
+  } catch (createError) {
+    notifyError(createError?.message || '创建 OAuth 客户端失败')
+  } finally {
+    creatingClient.value = false
+  }
+}
+
+async function deleteOAuthClient(clientId) {
+  try {
+    await request('/oauth/clients/delete', {
+      method: 'POST',
+      body: JSON.stringify({ clientId })
+    })
+    if (createdClient.value?.clientId === clientId) createdClient.value = null
+    await loadStatus(true)
+    notify('OAuth 客户端已删除')
+  } catch (deleteError) {
+    notifyError(deleteError?.message || '删除 OAuth 客户端失败')
+  }
+}
+
+async function resetOAuth() {
+  try {
+    const data = await request('/oauth/reset', { method: 'POST' })
+    notify(data?.message || '已断开全部 OAuth 客户端')
+    await loadStatus(true)
+  } catch (resetError) {
+    notifyError(resetError?.message || '断开 OAuth 客户端失败')
   }
 }
 
@@ -577,6 +718,83 @@ onUnmounted(() => {
 
 .notice-bar strong {
   color: var(--text-primary);
+}
+
+.oauth-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.oauth-client-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.oauth-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.oauth-input {
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+
+.oauth-created {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+}
+
+.oauth-client-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oauth-client-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.oauth-client-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.oauth-client-name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.oauth-client-id {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-muted);
+}
+
+.oauth-client-redirect {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stat-strip {

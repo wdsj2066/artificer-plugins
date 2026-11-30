@@ -6,13 +6,23 @@
  * REST API 调用宿主，不导入宿主内部模块，也不改写宿主核心逻辑。
  */
 import { join } from 'node:path'
-import { createMcpHttpServer, generateAccessToken, MCP_PROTOCOL_VERSION } from './mcpServer.js'
 import { createUpstream, normalizeOrigin } from './upstreamClient.js'
 import { AgentTaskRunner } from './taskRunner.js'
 import { buildAgentTools } from './tools.js'
 
+// 宿主只对入口文件追加缓存参数，入口内部的静态导入在热重载后会命中旧模块。
+// 这里显式带版本参数加载协议与 OAuth 实现，保证插件重载即生效，无需重启整个应用。
+const cacheBustedImport = (relativePath) => {
+  const url = new URL(relativePath, import.meta.url)
+  url.searchParams.set('v', String(Date.now()))
+  return import(/* @vite-ignore */ url.href)
+}
+
+const { createMcpHttpServer, generateAccessToken, MCP_PROTOCOL_VERSION } = await cacheBustedImport('./mcpServer.js')
+const { createOAuthServer } = await cacheBustedImport('./oauthServer.js')
+
 const SERVER_NAME = 'artificer-agent'
-const SERVER_VERSION = '0.1.7'
+const SERVER_VERSION = '0.1.10'
 const DEFAULT_PORT = 8092
 const TOKEN_KEY = 'accessToken'
 const LOCAL_ADDRESSES = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
@@ -21,6 +31,18 @@ function numberSetting(value, fallback, min, max) {
   const number = Number(value)
   if (!Number.isInteger(number) || number < min || number > max) return fallback
   return number
+}
+
+function normalizePublicBase(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  try {
+    const url = new URL(raw)
+    if (!['http:', 'https:'].includes(url.protocol)) return ''
+    return url.origin
+  } catch {
+    return ''
+  }
 }
 
 function isLocalRequest(req) {
@@ -51,6 +73,12 @@ export async function register(ctx) {
   const upstream = createUpstream({ settings, store, logger })
   const runner = new AgentTaskRunner({ upstream, settings, logger })
   const { listTools, callTool } = buildAgentTools({ upstream, runner })
+  const oauth = createOAuthServer({
+    store,
+    logger,
+    allowOAuth: () => settings().allowOAuth !== false,
+    publicUrl: () => settings().publicUrl || ''
+  })
 
   let token = ensureToken()
   let mcp = null
@@ -70,6 +98,7 @@ export async function register(ctx) {
         '本服务把本机 Artificer Agent 暴露为 MCP 工具。artificer_run_task 可让该 Agent 在工作区读写文件、执行命令并完成多步任务；返回 running 时用 artificer_get_task 轮询；返回 needs_input 时用 artificer_reply 回答。',
       listTools,
       callTool,
+      oauth,
       logger
     })
     // 同一台机器可能同时运行安装版与开发版，两个实例都会加载本插件。
@@ -137,6 +166,8 @@ export async function register(ctx) {
       }
       const endpointHost = status.host === '0.0.0.0' ? '127.0.0.1' : status.host
       const endpoint = `http://${endpointHost}:${status.port}/mcp`
+      const publicBase = normalizePublicBase(settings().publicUrl)
+      const oauthBase = publicBase || endpoint.replace(/\/mcp$/, '')
       const requestedPort = port()
       const portFallback = status.listening && status.port !== requestedPort
         ? { requested: requestedPort, actual: status.port }
@@ -158,6 +189,11 @@ export async function register(ctx) {
             startedAt: status.startedAt
           },
           token,
+          oauth: {
+            ...oauth.status(oauthBase),
+            publicUrl: publicBase,
+            clientList: oauth.listClients()
+          },
           stdio: {
             command: 'node',
             args: [join(ctx.pluginDir || '.', 'stdio.js')],
@@ -204,6 +240,56 @@ export async function register(ctx) {
         success: true,
         message: '新令牌已生成，已连接的 MCP 客户端需要更新配置',
         data: { token }
+      }
+    })
+  })
+
+  ctx.registerRoute({
+    method: 'GET',
+    path: '/api/plugins/agent-mcp/oauth/clients',
+    handler: guard(async () => ({
+      success: true,
+      data: oauth.listClients()
+    }))
+  })
+
+  ctx.registerRoute({
+    method: 'POST',
+    path: '/api/plugins/agent-mcp/oauth/clients',
+    handler: guard(async ({ body }) => {
+      try {
+        const created = oauth.createClient({
+          clientName: body?.clientName,
+          redirectUris: body?.redirectUris,
+          tokenEndpointAuthMethod: body?.tokenEndpointAuthMethod
+        })
+        return { success: true, data: created }
+      } catch (error) {
+        return { success: false, error: error?.message || '创建 OAuth 客户端失败' }
+      }
+    })
+  })
+
+  ctx.registerRoute({
+    method: 'POST',
+    path: '/api/plugins/agent-mcp/oauth/clients/delete',
+    handler: guard(async ({ body }) => {
+      const clientId = String(body?.clientId || '').trim()
+      if (!clientId) return { success: false, error: '缺少 clientId' }
+      if (!oauth.deleteClient(clientId)) return { success: false, error: '客户端不存在' }
+      return { success: true, message: 'OAuth 客户端已删除' }
+    })
+  })
+
+  ctx.registerRoute({
+    method: 'POST',
+    path: '/api/plugins/agent-mcp/oauth/reset',
+    handler: guard(async () => {
+      const revoked = oauth.revokeAll()
+      return {
+        success: true,
+        message: revoked > 0 ? `已断开 ${revoked} 个 OAuth 令牌` : '当前没有有效的 OAuth 令牌',
+        data: oauth.status(normalizePublicBase(settings().publicUrl) || `http://${host()}:${port()}`)
       }
     })
   })

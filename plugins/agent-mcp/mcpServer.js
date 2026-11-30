@@ -106,6 +106,7 @@ export function createMcpHttpServer({
   listTools,
   callTool,
   onCancel,
+  oauth = null,
   logger = console
 }) {
   const startedAt = Date.now()
@@ -214,6 +215,9 @@ export function createMcpHttpServer({
       return
     }
 
+    // OAuth 元数据、注册、授权与令牌端点由独立模块处理，未命中时返回 false 继续走 MCP 路由。
+    if (oauth?.handle && await oauth.handle(req, res, url)) return
+
     // 健康检查不暴露任何业务信息，便于本机页面与反向代理探测。
     if (url.pathname === '/health' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
@@ -245,12 +249,27 @@ export function createMcpHttpServer({
     }
 
     const secret = expectedToken()
-    if (!secret || !constantTimeEqual(extractToken(req, url), secret)) {
-      res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' })
+    const presented = extractToken(req, url)
+    const staticAccepted = Boolean(secret) && constantTimeEqual(presented, secret)
+    const oauthAccepted = !staticAccepted && Boolean(presented) && Boolean(oauth?.verifyAccessToken?.(presented))
+    if (!staticAccepted && !oauthAccepted) {
+      const metadataUrl = oauth?.resourceMetadataUrl?.(req) || ''
+      const headers = { 'Content-Type': 'application/json; charset=utf-8' }
+      if (metadataUrl) {
+        headers['WWW-Authenticate'] = presented
+          ? `Bearer resource_metadata="${metadataUrl}", error="invalid_token"`
+          : `Bearer resource_metadata="${metadataUrl}"`
+      }
+      res.writeHead(401, headers)
       res.end(JSON.stringify({
         jsonrpc: '2.0',
         id: null,
-        error: { code: -32001, message: '令牌无效，请在 Artificer 的 Agent MCP 页面获取访问令牌' }
+        error: {
+          code: -32001,
+          message: metadataUrl
+            ? '缺少或无效令牌。支持标准 OAuth：按 WWW-Authenticate 的 resource_metadata 指引完成授权；也可在 Agent MCP 页面获取静态令牌'
+            : '令牌无效，请在 Artificer 的 Agent MCP 页面获取访问令牌'
+        }
       }))
       return
     }
@@ -363,7 +382,8 @@ export function createMcpHttpServer({
         host,
         port: boundPort || port,
         endpoint: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${boundPort || port}/mcp`,
-        startedAt
+        startedAt,
+        oauth: oauth?.status?.() || null
       }
     }
   }
