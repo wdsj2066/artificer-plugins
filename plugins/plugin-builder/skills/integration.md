@@ -102,7 +102,7 @@ description: 插件工坊操作手册与 Artificer 插件底座契约：五个�
 | `不能删除内置插件: xxx` | 目标是内置插件 | 停止，告知用户只能禁用 |
 | 构建成功但 `ui.runtime.entry` 为 `null` | 没声明 `entrypoints.web` | 界面插件补 Web 入口后重建 |
 
-## 七、完整最小示例（UI 页面 + 自定义工具）
+## 七、完整最小示例（Vue 页面 + HTTP API + 自定义工具）
 
 `listRuntimeUiPlugins` → `writeRuntimeUiPluginFiles` → `buildRuntimeUiPlugin`，四个文件一次写完。
 
@@ -143,6 +143,7 @@ export function register(ctx) {
     <input v-model="name" placeholder="输入名字" />
     <button @click="greet">问候</button>
     <p v-if="message">{{ message }}</p>
+    <p v-if="error" role="alert">{{ error }}</p>
   </div>
 </template>
 
@@ -151,9 +152,21 @@ import { ref } from 'vue'
 
 const name = ref('')
 const message = ref('')
+const error = ref('')
 
-function greet() {
-  message.value = `你好，${name.value || '陌生人'}`
+async function greet() {
+  message.value = ''
+  error.value = ''
+  try {
+    const query = new URLSearchParams({ name: name.value })
+    const response = await fetch(`/api/plugins/demo-greeter/greet?${query}`)
+    if (!response.ok) throw new Error(`请求失败（HTTP ${response.status}）`)
+    const result = await response.json()
+    if (!result.success) throw new Error(result.error || '问候失败')
+    message.value = result.message
+  } catch (err) {
+    error.value = err.message
+  }
 }
 </script>
 
@@ -165,7 +178,18 @@ function greet() {
 `server.js`：
 
 ```js
+function greet(name) {
+  const displayName = typeof name === 'string' ? name.trim() : ''
+  return { success: true, message: `你好，${displayName || '陌生人'}` }
+}
+
 export function register(ctx) {
+  ctx.registerRoute({
+    method: 'GET',
+    path: '/api/plugins/demo-greeter/greet',
+    handler: ({ query }) => greet(query.name)
+  })
+
   ctx.registerTool({
     id: 'demoGreet',
     description: '按名字生成问候语',
@@ -174,7 +198,7 @@ export function register(ctx) {
       properties: { name: { type: 'string', description: '用户名字' } },
       required: ['name']
     },
-    handler: ({ name }) => ({ success: true, message: `你好，${name}` })
+    handler: ({ name }) => greet(name)
   })
 }
 ```
