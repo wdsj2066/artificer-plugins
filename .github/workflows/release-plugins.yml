@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: release-plugins
-  cancel-in-progress: false
+  # 同一次发版被新提交取代时取消旧运行，避免产物重复堆积
+  cancel-in-progress: true
 
 jobs:
   compiler-packages:
@@ -53,7 +54,11 @@ jobs:
           Move-Item "dist/ui-compiler-vue-$version.zip" "dist/ui-compiler-vue-$version-${{ matrix.platform }}.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: compiler-${{ matrix.platform }}
+          # 名称带 run_id，避免同名产物在保留期内被反复累积
+          name: compiler-${{ matrix.platform }}-${{ github.run_id }}
+          if-no-files-found: error
+          # 仅供 release job 中转，一天后自动清理
+          retention-days: 1
           path: dist/ui-compiler-vue-*.zip
 
   release:
