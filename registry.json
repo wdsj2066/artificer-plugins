@@ -130,7 +130,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/computer-use",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/computer-use-v0.2.1/computer-use-0.2.1.zip",
-      "sha256": "0bc47dbf28258b1fbd1f15447b8fee1accd0c4e73ca71589e13a92ee31239000"
+      "sha256": "f0a87f9802b9a1879709c4b1d3aac2c4b86275205d98dec05af203709076e895"
     },
     {
       "id": "context-inspector",
@@ -364,7 +364,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/token-usage",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/token-usage-v1.1.1/token-usage-1.1.1.zip",
-      "sha256": "6f127c3014f0d2b2c4e3fb70ff376d23554783ea30bc60d218fe6ebd88986b1a"
+      "sha256": "cd99278cda296831fda3a2742a799c0e15593b65bdf346dd9be68c42d728051e"
     },
     {
       "id": "trace-viewer",
