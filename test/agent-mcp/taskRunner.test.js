@@ -64,6 +64,15 @@ function createUpstreamStub({ mode = 'complete' } = {}) {
         })
       }
 
+      if (mode === 'hang') {
+        await new Promise((resolve, reject) => {
+          state.abortedSignal = () => {
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          }
+          signal?.addEventListener?.('abort', state.abortedSignal, { once: true })
+        })
+      }
+
       if (mode === 'needs-input') {
         onEvent({
           type: 'confirmation_needed',
@@ -180,6 +189,49 @@ describe('Agent MCP 任务运行器', () => {
     await new Promise((resolve) => setTimeout(resolve, 80))
     const finished = await runner.get(result.session_id)
     expect(finished.status).toBe('completed')
+  })
+
+  it('未配置或配置为 0 时不会中止长任务', async () => {
+    vi.useFakeTimers()
+    try {
+      const { runner, state } = createRunner(
+        { taskTimeoutSec: 0 },
+        createUpstreamStub({ mode: 'hang' })
+      )
+
+      const result = await runner.run({ task: '超长任务', wait_seconds: 0 })
+      expect(result.status).toBe('running')
+
+      await vi.advanceTimersByTimeAsync(31 * 60 * 1000)
+
+      expect(state.aborted).toEqual([])
+      const status = await runner.get(result.session_id)
+      expect(status.status).toBe('running')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('显式配置 taskTimeoutSec 时超时会中止任务并给出原因', async () => {
+    vi.useFakeTimers()
+    try {
+      const { runner, state } = createRunner(
+        { taskTimeoutSec: 30 },
+        createUpstreamStub({ mode: 'hang' })
+      )
+
+      const result = await runner.run({ task: '超长任务', wait_seconds: 0 })
+      expect(result.status).toBe('running')
+
+      await vi.advanceTimersByTimeAsync(30 * 1000 + 1)
+
+      expect(state.aborted).toEqual([{ sessionId: result.session_id }])
+      const status = await runner.get(result.session_id)
+      expect(status.status).toBe('error')
+      expect(status.error).toContain('任务超过 30 秒未完成')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('取消运行中的任务会调用宿主动作并返回 aborted', async () => {

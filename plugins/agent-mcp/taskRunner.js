@@ -169,19 +169,23 @@ export class AgentTaskRunner {
   }
 
   async _consume(job, { approvalMode, mode }) {
-    const taskTimeoutSec = clamp(this.settings()?.taskTimeoutSec, 30, 86400, 1800)
+    // 0 表示不限制：长任务默认不再被固定时限中止，只有显式配置正整数时才启用。
+    const taskTimeoutSec = clamp(this.settings()?.taskTimeoutSec, 0, 86400, 0)
     const controller = new AbortController()
     job.abortController = controller
-    const timer = setTimeout(() => {
-      job.timedOut = true
-      this.upstream.request('/api/chat/abort', {
-        method: 'POST',
-        body: { sessionId: job.sessionId },
-        timeoutMs: 5000
-      }).catch(() => {})
-      controller.abort()
-    }, taskTimeoutSec * 1000)
-    timer.unref?.()
+    let timer = null
+    if (taskTimeoutSec > 0) {
+      timer = setTimeout(() => {
+        job.timedOut = true
+        this.upstream.request('/api/chat/abort', {
+          method: 'POST',
+          body: { sessionId: job.sessionId },
+          timeoutMs: 5000
+        }).catch(() => {})
+        controller.abort()
+      }, taskTimeoutSec * 1000)
+      timer.unref?.()
+    }
 
     try {
       await this.upstream.streamChat({
@@ -203,7 +207,7 @@ export class AgentTaskRunner {
         }
       }
     } finally {
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       job.abortController = null
     }
 

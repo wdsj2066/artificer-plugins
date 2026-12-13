@@ -150,7 +150,7 @@ env = { ARTIFICER_MCP_URL = "http://127.0.0.1:8092/mcp", ARTIFICER_MCP_TOKEN = "
 | `autoApprove` | `false` | 是否跳过确认级工具审批 |
 | `allowOAuth` | `true` | 是否启用标准 OAuth；关闭后仅接受静态令牌 |
 | `publicUrl` | 空 | OAuth 对外的 HTTPS 地址；留空时按请求 Host 推导，适合本机客户端 |
-| `taskTimeoutSec` | `1800` | 单任务最长运行时间，超时自动中止 |
+| `taskTimeoutSec` | `0` | 单任务最长运行时间（秒）；`0` 表示不限制，正整数时超时自动中止 |
 
 修改地址或端口后点击页面「重启服务」，或在插件管理中重新加载插件。
 

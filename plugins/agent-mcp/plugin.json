@@ -1,7 +1,7 @@
 {
   "id": "agent-mcp",
   "name": "Agent MCP",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "把本机 Artificer Agent 暴露为标准 MCP 服务，Claude Code、Codex、Cursor 等外部 Agent 可直接调用其工具、技能与工作区能力。",
   "author": "Artificer",
   "icon": "plug",
@@ -77,10 +77,10 @@
       },
       {
         "key": "taskTimeoutSec",
-        "label": "单任务最长运行时间（秒）",
+        "label": "单任务最长运行时间（秒，0 表示不限制）",
         "type": "number",
-        "defaultValue": 1800,
-        "description": "超过该时长会自动中止任务，避免外部调用占用会话不放"
+        "defaultValue": 0,
+        "description": "默认 0 不限制，长任务可以一直运行到完成；填写正整数时，任务运行超过该时长会自动中止，避免外部调用长期占用会话"
       }
     ]
   },
