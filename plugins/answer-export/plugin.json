@@ -1,0 +1,15 @@
+{
+  "id": "answer-export",
+  "name": "答案导出",
+  "version": "1.0.0",
+  "description": "在对话底部添加导出按钮，将 AI 回答导出为 Markdown、PRD 文档或 Word (.docx) 文件",
+  "author": "Artificer",
+  "icon": "download",
+  "permissions": [],
+  "entrypoints": {
+    "web": "web.js"
+  },
+  "engines": {
+    "artificer": ">=1.1.22"
+  }
+}

@@ -25,6 +25,7 @@ vi.mock('../plugins/skillhub-market/MarketDialog.vue', () => ({ default: { name:
 vi.mock('../plugins/skillhub-market/PageWrapper.vue', () => ({ default: { name: 'PageWrapper' } }))
 vi.mock('../plugins/trace-viewer/views/App.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/trace-viewer/views/Panel.vue', () => ({ default: { name: 'TracePanel' } }))
+vi.mock('../plugins/answer-export/AnswerExportButton.vue', () => ({ default: { name: 'AnswerExportButton' } }))
 
 const directories = readdirSync(new URL('../plugins/', import.meta.url)).filter(id =>
   existsSync(new URL(`../plugins/${id}/plugin.json`, import.meta.url)))

@@ -20,6 +20,7 @@ A single repository can maintain multiple plugins, but each plugin is published,
 - `context-inspector`
 - `trace-viewer`
 - `computer-use`
+- `answer-export`
 
 Backend plugins must be manually reviewed to confirm that their declared `permissions` match their actual capabilities before installation or release.
 
