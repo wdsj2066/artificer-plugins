@@ -30,6 +30,23 @@ describe('Vue UI 编译器', () => {
     expect(output).toContain('registerWeb')
   })
 
+  it('向宿主声明完整的 Vue 运行时导出，供插件使用 naive-ui 与动态组件', () => {
+    let compiler
+    register({ registerUiCompiler(value) { compiler = value } })
+    expect(compiler.runtimeExports).toEqual(expect.arrayContaining([
+      'resolveComponent',
+      'resolveDynamicComponent',
+      'withKeys',
+      'markRaw',
+      'useTemplateRef',
+      'vModelText',
+      'withModifiers'
+    ]))
+    expect(compiler.runtimeExports.length).toBeGreaterThan(100)
+    expect(compiler.runtimeExports).not.toContain('default')
+    for (const name of compiler.runtimeExports) expect(name).toMatch(/^[A-Za-z_$][\w$]*$/)
+  })
+
   it('兼容尚未声明独立依赖的现有 Vue 插件', async () => {
     let compiler
     register({ registerUiCompiler(value) { compiler = value } })

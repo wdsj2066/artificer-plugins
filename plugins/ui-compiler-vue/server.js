@@ -5,6 +5,20 @@ import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const require = createRequire(import.meta.url)
+const VUE_EXPORT_NAME_RE = /^[A-Za-z_$][\w$]*$/
+const VUE_EXPORT_DENYLIST = new Set(['default', '__esModule', 'compile', 'version'])
+
+/** 读取编译器所带 Vue 包的完整具名导出，供宿主转发给插件运行时。 */
+function readVueRuntimeExports() {
+  try {
+    const vue = require(require.resolve('vue'))
+    return Object.keys(vue)
+      .filter(name => VUE_EXPORT_NAME_RE.test(name) && !VUE_EXPORT_DENYLIST.has(name) && vue[name] !== undefined)
+      .sort()
+  } catch {
+    return []
+  }
+}
 
 function hostPackageFallback(sourceDir, name) {
   // 优先使用插件自己的依赖；旧插件没有 package.json 时使用编译器所带版本。
@@ -22,6 +36,7 @@ function hostPackageFallback(sourceDir, name) {
 export function register(ctx) {
   ctx.registerUiCompiler({
     id: 'vue-vite',
+    runtimeExports: readVueRuntimeExports(),
     async build({ sourceDir, entryPath, outDir }) {
       const aliases = ['naive-ui', 'lucide-vue-next']
         .map(name => ({ find: name, replacement: hostPackageFallback(sourceDir, name) }))
