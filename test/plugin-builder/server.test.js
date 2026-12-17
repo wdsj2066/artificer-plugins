@@ -32,7 +32,9 @@ describe('插件工坊', () => {
       'writeRuntimeUiPluginFiles',
       'buildRuntimeUiPlugin',
       'listRuntimeUiPlugins',
-      'removeRuntimeUiPlugin'
+      'removeRuntimeUiPlugin',
+      'getHostUiReference',
+      'getPluginDevelopmentReference'
     ])
 
     await expect(tools[2].handler({ pluginId: 'demo' })).resolves.toMatchObject({
@@ -57,7 +59,7 @@ it('工坊可读取接入知识库，覆盖运行域、SDK 和全部 UI 声明',
   for (const name of [
     'bootstrap', 'electron', 'api', 'agent', 'worker', 'web', 'extensions', 'rpc', 'disposeWithPlugin',
     'registerTool', 'registerCommand', 'registerRoute', 'registerWebSocket', 'registerChannel',
-    'processChannelInbound', 'registerProviderAdapter', 'registerArtifactHandler', 'registerUiCompiler',
+    'processChannelInbound', 'registerProviderAdapter', 'registerShellAdapter', 'registerArtifactHandler', 'registerUiCompiler',
     'getStore', 'getSettings', 'importModule', 'modelRequestService', 'runtimePlugins',
     'view', 'toolbar', 'inputActions', 'inputFooter', 'statusBar', 'contextMenu', 'msgActions', 'sessionActions',
     'toolRenderers', 'commandResults', 'messageRenderers', 'roundRenderers', 'components', 'styles',

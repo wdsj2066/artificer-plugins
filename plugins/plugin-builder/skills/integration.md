@@ -278,12 +278,13 @@ API 与 Electron 入口通过仅绑定 `127.0.0.1` 的本地 RPC 端点通信。
 
 ## API 与 Agent 上下文补充
 
-API/Agent 上下文支持 pluginId、pluginDir、logger、aiServiceManager、modelRequestService、attachToolModelImages、modeRegistry；registerTool、registerCommand、registerRoute、registerWebSocket、registerChannel、processChannelInbound、registerProviderAdapter、registerArtifactHandler、registerUiCompiler、getStore、getSettings、importModule、host、worker、rpc、extensions、disposeWithPlugin、runtimePlugins。不能将这些 API 假定为其他运行域上下文也拥有。
+API/Agent 上下文支持 pluginId、pluginDir、logger、aiServiceManager、modelRequestService、attachToolModelImages、modeRegistry；registerTool、registerCommand、registerRoute、registerWebSocket、registerChannel、processChannelInbound、registerProviderAdapter、registerShellAdapter、registerArtifactHandler、registerUiCompiler、getStore、getSettings、importModule、host、worker、rpc、extensions、disposeWithPlugin、runtimePlugins。不能将这些 API 假定为其他运行域上下文也拥有。
 - runtimePlugins.list/readSourceFile/writeSourceFiles/build/remove 用于开发维护外部插件。保持 id，修改后 build 热加载，remove 仅在用户明确要求删除时使用。
 - importModule 只支持在 runtimeDependencies 声明的 ws、jszip、pptxgenjs、docx。
 - 工具必须有 handler；security 可声明 safe/risky/file/command 与 targetArg。命令 handler(args, context) 可返回 { success: true, data: { renderType, ...payload } }，通过 chat.input.command-palette.result.fallback 的条件替换规则提供渲染器。
 - registerRoute({ method, path, handler }) 的 handler 接收含 query/body 的请求上下文；registerWebSocket 声明 WebSocket 路由。优先在 /api/plugins/<id>/ 命名空间组织业务路由。
 - 频道用普通 ProviderClass 注册，通过 processChannelInbound 交给宿主会话管线；static getMetadata() 返回 { label, icon?, color? }。
+- 终端（shell）适配器用 `ctx.registerShellAdapter({ id, label?, encoding?, rank?, hints?, detect, buildInvocation })` 注册，内置 pwsh/powershell/cmd/bash 不可覆盖；`detect({ platform, env, exists })` 返回 `{ path, rank?, hints?, encoding? }` 或 `null`/数组，`buildInvocation(command, { candidate, platform, env })` 返回 `{ file, args?, shell? }`。注册后自动刷新 shellInfo，可在设置「默认终端」中选择；插件禁用、卸载或热重载时自动反注册，默认终端失效会回退到最佳可用项。
 - getStore() 是当前插件的 get/set/delete/list/clear 持久化 KV；getSettings() 读取宿主保存的声明设置。不要自行读写宿主配置或泄漏密钥。
 - API 模块支持 onEnable/onDisable/onReload/onDestroy(ctx)。定时器、监听器和连接用 disposeWithPlugin 登记清理，不要假设所有运行域都有完全相同的生命周期钩子。
 - host.on(point, fn, { priority?, type? }) 支持 beforeRun/runOutcome/afterRun/beforeAiCall/afterAiCall/buildMessages/buildTools/toolCall/aiCall/decideFinish/dispatchEvent/rollbackCheckpoint/tryRecover/onClear。第三方优先级用 101–200 或负数；0–100 为内部模块预留。
