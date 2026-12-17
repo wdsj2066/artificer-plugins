@@ -10,6 +10,7 @@ A single repository can maintain multiple plugins, but each plugin is published,
 - `token-usage`
 - `office`
 - `plugin-builder`
+- `fastsh-shell`
 - `recipes`
 - `terminal`
 - `remote`
@@ -35,6 +36,7 @@ Each plugin must be packaged into an independent ZIP file and uploaded to a GitH
 .\scripts\package-plugin.ps1 -PluginId token-usage
 .\scripts\package-plugin.ps1 -PluginId office
 .\scripts\package-plugin.ps1 -PluginId plugin-builder
+.\scripts\package-plugin.ps1 -PluginId fastsh-shell
 .\scripts\package-plugin.ps1 -PluginId recipes
 .\scripts\package-plugin.ps1 -PluginId terminal
 .\scripts\package-plugin.ps1 -PluginId remote

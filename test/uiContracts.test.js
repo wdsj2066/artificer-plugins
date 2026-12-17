@@ -44,7 +44,7 @@ function context(hasRouter) {
 
 describe('全部官方插件的当前 UI 契约', () => {
   it.each(manifests)('$id 清单不声明旧组件路径，运行域入口都存在', manifest => {
-    expect(manifest.engines.artificer).toBe('>=1.1.22')
+    expect(manifest.engines.artificer).toBe(manifest.id === 'fastsh-shell' ? '>=1.4.0-beta.3' : '>=1.1.22')
     for (const field of forbidden) expect(manifest.ui || {}).not.toHaveProperty(field)
     expect(manifest).not.toHaveProperty('hasBackend')
     for (const entry of Object.values(manifest.entrypoints || {})) {

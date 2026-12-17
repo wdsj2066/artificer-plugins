@@ -1,0 +1,30 @@
+{
+  "id": "fastsh-shell",
+  "name": "fastsh 终端",
+  "version": "1.0.0",
+  "description": "将 fastsh 注册为 Artificer 可选命令执行终端，通过 shell 适配器接入",
+  "author": "Artificer",
+  "icon": "terminal",
+  "entrypoints": {
+    "api": "server.js"
+  },
+  "permissions": [
+    "filesystem",
+    "subprocess"
+  ],
+  "engines": {
+    "artificer": ">=1.4.0-beta.3"
+  },
+  "settings": {
+    "title": "fastsh 终端",
+    "fields": [
+      {
+        "key": "fastshPath",
+        "label": "fastsh.exe 路径",
+        "description": "留空时自动检测 %LOCALAPPDATA%\\fastsh\\fastsh.exe、%ProgramFiles%\\fastsh\\fastsh.exe 与 PATH",
+        "type": "text",
+        "defaultValue": ""
+      }
+    ]
+  }
+}
