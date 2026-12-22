@@ -15,7 +15,9 @@ vi.mock('../plugins/recipes/msg-actions.vue', () => ({ default: { name: 'Message
 vi.mock('../plugins/remote/view.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/scheduler/view.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/scheduler/panel.vue', () => ({ default: { name: 'PluginPanel' } }))
-vi.mock('../plugins/session-search/views/App.vue', () => ({ default: { name: 'PluginPage' } }))
+vi.mock('../plugins/session-search/views/SearchOverlay.vue', () => ({ default: { name: 'SearchOverlay' } }))
+vi.mock('../plugins/session-search/views/SearchPanel.vue', () => ({ default: { name: 'SearchPanel' } }))
+vi.mock('../plugins/session-search/views/SidebarSearchButton.vue', () => ({ default: { name: 'SidebarSearchButton' } }))
 vi.mock('../plugins/statistics/view.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/terminal/view.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/token-usage/TokenUsageFooter.vue', () => ({ default: { name: 'TokenUsageFooter' } }))
@@ -26,9 +28,6 @@ vi.mock('../plugins/skillhub-market/PageWrapper.vue', () => ({ default: { name: 
 vi.mock('../plugins/trace-viewer/views/App.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/trace-viewer/views/Panel.vue', () => ({ default: { name: 'TracePanel' } }))
 vi.mock('../plugins/answer-export/AnswerExportButton.vue', () => ({ default: { name: 'AnswerExportButton' } }))
-vi.mock('../plugins/session-quick-search/views/SearchOverlay.vue', () => ({ default: { name: 'SearchOverlay' } }))
-vi.mock('../plugins/session-quick-search/views/SearchPanel.vue', () => ({ default: { name: 'SearchPanel' } }))
-vi.mock('../plugins/session-quick-search/views/TitlebarButton.vue', () => ({ default: { name: 'TitlebarButton' } }))
 vi.mock('vue', () => ({ createApp: () => ({ mount: () => {}, unmount: () => {} }), h: () => null, ref: value => ({ value }) }))
 
 const directories = readdirSync(new URL('../plugins/', import.meta.url)).filter(id =>

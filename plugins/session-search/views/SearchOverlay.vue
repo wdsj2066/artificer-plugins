@@ -45,15 +45,15 @@ function onShortcut() {
 onMounted(() => {
   if (typeof window === 'undefined') return
   window.addEventListener('keydown', onGlobalKeydown, true)
-  window.addEventListener('artificer:shortcut:open-session-quick-search', onShortcut)
-  window.addEventListener('session-quick-search:open', onShortcut)
+  window.addEventListener('artificer:shortcut:open-session-search', onShortcut)
+  window.addEventListener('session-search:open', onShortcut)
 })
 
 onBeforeUnmount(() => {
   if (typeof window === 'undefined') return
   window.removeEventListener('keydown', onGlobalKeydown, true)
-  window.removeEventListener('artificer:shortcut:open-session-quick-search', onShortcut)
-  window.removeEventListener('session-quick-search:open', onShortcut)
+  window.removeEventListener('artificer:shortcut:open-session-search', onShortcut)
+  window.removeEventListener('session-search:open', onShortcut)
 })
 
 defineExpose({ open: openOverlay, close })

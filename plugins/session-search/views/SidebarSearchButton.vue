@@ -1,16 +1,15 @@
 <template>
   <button
-    class="ss-titlebar-btn"
+    class="ss-sidebar-btn"
     type="button"
     title="搜索会话 (Ctrl+Shift+F)"
     aria-label="搜索会话"
     @click="openSearch"
   >
     <svg
-      class="ss-titlebar-icon"
       viewBox="0 0 24 24"
-      width="15"
-      height="15"
+      width="16"
+      height="16"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
@@ -21,52 +20,42 @@
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
     </svg>
-    <span class="ss-titlebar-label">搜索会话</span>
   </button>
 </template>
 
 <script setup>
 function openSearch() {
   if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent('session-quick-search:open'))
+  window.dispatchEvent(new CustomEvent('session-search:open'))
 }
 </script>
 
 <style scoped>
-.ss-titlebar-btn {
+.ss-sidebar-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  margin: 0 2px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius-xs, 4px);
   background: transparent;
-  color: inherit;
-  font-size: var(--workspace-tab-font-size, 13px);
-  line-height: 1;
+  color: var(--text-muted, #8b8b8b);
   cursor: pointer;
-  white-space: nowrap;
-  opacity: 0.82;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
-.ss-titlebar-btn:hover {
-  background: rgba(128, 128, 128, 0.14);
-  opacity: 1;
+.ss-sidebar-btn:hover {
+  color: var(--text-primary, #e6e6e6);
+  background: var(--sidebar-hover, rgba(128, 128, 128, 0.14));
 }
 
-.ss-titlebar-btn:active {
-  background: rgba(128, 128, 128, 0.22);
+.ss-sidebar-btn:active {
+  background: var(--sidebar-hover, rgba(128, 128, 128, 0.22));
 }
 
-.ss-titlebar-btn:focus-visible {
+.ss-sidebar-btn:focus-visible {
   outline: 1px solid var(--primary-color, #2563eb);
   outline-offset: -1px;
-}
-
-.ss-titlebar-icon {
-  flex: none;
 }
 </style>

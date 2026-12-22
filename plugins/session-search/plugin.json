@@ -1,8 +1,8 @@
 {
   "id": "session-search",
-  "name": "会话全文搜索",
-  "version": "0.1.1",
-  "description": "为历史会话建立本地全文索引，跨会话搜索关键词、定位消息并一键跳转；同时向 Agent 提供会话检索工具",
+  "name": "会话搜索",
+  "version": "0.2.0",
+  "description": "为历史会话建立本地全文索引，全局浮层与侧边栏按钮快速搜索关键词并跳转；同时向 Agent 提供会话检索工具",
   "author": "Artificer",
   "icon": "search",
   "engines": {
@@ -44,12 +44,11 @@
     ]
   },
   "ui": {
-    "navItems": [
+    "shortcuts": [
       {
-        "id": "session-search",
-        "label": "会话全文搜索",
-        "icon": "search",
-        "route": "/plugin/session-search"
+        "id": "open-session-search",
+        "keys": "Ctrl+Shift+F",
+        "label": "会话搜索"
       }
     ]
   }

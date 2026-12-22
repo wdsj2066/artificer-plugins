@@ -18,7 +18,6 @@ A single repository can maintain multiple plugins, but each plugin is published,
 - `scheduler`
 - `statistics`
 - `session-search`
-- `session-quick-search`
 - `context-inspector`
 - `trace-viewer`
 - `computer-use`
@@ -45,7 +44,6 @@ Each plugin must be packaged into an independent ZIP file and uploaded to a GitH
 .\scripts\package-plugin.ps1 -PluginId scheduler
 .\scripts\package-plugin.ps1 -PluginId statistics
 .\scripts\package-plugin.ps1 -PluginId session-search
-.\scripts\package-plugin.ps1 -PluginId session-quick-search
 .\scripts\package-plugin.ps1 -PluginId context-inspector
 .\scripts\package-plugin.ps1 -PluginId trace-viewer
 ```
