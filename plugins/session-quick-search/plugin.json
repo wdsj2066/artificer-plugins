@@ -1,0 +1,19 @@
+{
+  "id": "session-quick-search",
+  "name": "会话快速搜索",
+  "version": "0.1.0",
+  "description": "全局浮层快速搜索本机全部会话的标题与消息正文，支持快捷键与键盘导航",
+  "author": "Artificer",
+  "icon": "search",
+  "permissions": [
+    "读取宿主本地会话接口（/api/sessions）",
+    "本地网络请求"
+  ],
+  "engines": { "artificer": ">=1.1.22" },
+  "entrypoints": { "web": "web.js" },
+  "ui": {
+    "shortcuts": [
+      { "id": "open-session-quick-search", "keys": "Ctrl+Shift+F", "label": "会话快速搜索" }
+    ]
+  }
+}

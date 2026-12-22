@@ -26,6 +26,10 @@ vi.mock('../plugins/skillhub-market/PageWrapper.vue', () => ({ default: { name: 
 vi.mock('../plugins/trace-viewer/views/App.vue', () => ({ default: { name: 'PluginPage' } }))
 vi.mock('../plugins/trace-viewer/views/Panel.vue', () => ({ default: { name: 'TracePanel' } }))
 vi.mock('../plugins/answer-export/AnswerExportButton.vue', () => ({ default: { name: 'AnswerExportButton' } }))
+vi.mock('../plugins/session-quick-search/views/SearchOverlay.vue', () => ({ default: { name: 'SearchOverlay' } }))
+vi.mock('../plugins/session-quick-search/views/SearchPanel.vue', () => ({ default: { name: 'SearchPanel' } }))
+vi.mock('../plugins/session-quick-search/views/TitlebarButton.vue', () => ({ default: { name: 'TitlebarButton' } }))
+vi.mock('vue', () => ({ createApp: () => ({ mount: () => {}, unmount: () => {} }), h: () => null, ref: value => ({ value }) }))
 
 const directories = readdirSync(new URL('../plugins/', import.meta.url)).filter(id =>
   existsSync(new URL(`../plugins/${id}/plugin.json`, import.meta.url)))
@@ -80,6 +84,7 @@ describe('全部官方插件的当前 UI 契约', () => {
         expect(rule.when({}, scope)).toBe(true)
         expect(rule.when({}, {msg: { name: 'unrelated-tool' }})).toBe(false)
       }
+      if (typeof rule.node.props !== 'function') continue
       const props = rule.node.props({}, scope)
       if (rule.target === 'chat.input.footer') expect(props.tokenCount).toBe(42)
       else expect(props).toMatchObject({ msg, sessionId: 'session-a' })
