@@ -69,9 +69,7 @@ defineExpose({ open: openOverlay, close })
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(10px) saturate(1.1);
-  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  background: var(--modal-mask, rgba(0, 0, 0, 0.48));
 }
 
 .ss-dialog {
@@ -79,11 +77,11 @@ defineExpose({ open: openOverlay, close })
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  background: var(--panel-surface, #ffffff);
+  background: var(--popup-surface, #ffffff);
   color: var(--text-primary, #1f2328);
-  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.28));
+  border: 1px solid var(--panel-border, var(--border-color, rgba(128, 128, 128, 0.28)));
   border-radius: var(--radius-lg, 12px);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--popup-shadow, 0 12px 40px rgba(0, 0, 0, 0.32));
   overflow: hidden;
 }
 </style>
