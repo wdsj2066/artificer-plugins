@@ -339,6 +339,98 @@ test("资源分页保留响应结构并在分页前按项目和标题筛选", as
 });
 
 
+test("大 JSON 响应在请求端支持时 gzip 压缩，未声明时保持原文", async (t) => {
+  const big = {
+    success: true,
+    data: {
+      messages: Array.from({ length: 300 }, (_, i) => ({
+        id: `m${i}`,
+        content: "工具执行结果".repeat(20),
+      })),
+    },
+  };
+  const f = await fixture(t, {
+    fetchImpl: async () => Response.json(big),
+  });
+  const headers = await f.pair();
+  const compressed = await fetch(f.base + "/api/sessions/test/messages", {
+    headers: { ...headers, "Accept-Encoding": "gzip" },
+  });
+  assert.equal(compressed.status, 200);
+  assert.equal(compressed.headers.get("content-encoding"), "gzip");
+  const decoded = await compressed.json();
+  assert.equal(decoded.data.messages.length, 300);
+  const plain = await fetch(f.base + "/api/sessions/test/messages", {
+    headers: { ...headers, "Accept-Encoding": "identity" },
+  });
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.equal((await plain.json()).data.messages.length, 300);
+});
+
+test("轻量消息历史移除工具结果与思考正文，展开时可按消息 ID 取回", async (t) => {
+  const upstreamCalls = [];
+  const f = await fixture(t, {
+    fetchImpl: async (url) => {
+      upstreamCalls.push(String(url));
+      return Response.json({
+        success: true,
+        data: {
+          messages: [
+            {
+              id: "m1",
+              role: "assistant",
+              metadata: {
+                tool_name: "diffFile",
+                tool_args: { filePath: "a.js" },
+                tool_result: { output: "x".repeat(5000) },
+              },
+            },
+            {
+              id: "m2",
+              role: "assistant",
+              metadata: {
+                reasoning_content: "思考".repeat(500),
+                tool_args: {},
+              },
+            },
+            { id: "m3", role: "user", metadata: {} },
+          ],
+        },
+      });
+    },
+  });
+  const headers = await f.pair();
+  const light = await fetch(
+    f.base + "/api/sessions/s1/messages?limitRounds=1&remoteLight=1",
+    { headers: { ...headers, "Accept-Encoding": "identity" } },
+  );
+  const lightData = await light.json();
+  assert.equal(upstreamCalls.at(-1).includes("remoteLight"), false);
+  const [m1, m2] = lightData.data.messages;
+  assert.equal(m1.metadata.tool_result, undefined);
+  assert.equal(m1.metadata.tool_result_remote, true);
+  assert.deepEqual(m1.metadata.tool_args, { filePath: "a.js" });
+  assert.equal(m2.metadata.reasoning_content, undefined);
+  assert.equal(m2.metadata.reasoning_remote, true);
+  const detail = await fetch(
+    f.base +
+      "/api/sessions/s1/message-details?roundId=r1&messageIds=m1,m2",
+    { headers: { ...headers, "Accept-Encoding": "identity" } },
+  );
+  const detailData = await detail.json();
+  assert.ok(upstreamCalls.at(-1).includes("roundId=r1"));
+  assert.equal(detailData.data.messages.length, 2);
+  assert.equal(detailData.data.messages[0].metadata.tool_result.output.length, 5000);
+  assert.ok(
+    (await f.call(
+      "/api/sessions/s1/message-details?roundId=../x&messageIds=m1",
+      "GET",
+      null,
+      headers,
+    )).status === 404,
+  );
+});
+
 test("批准后凭据在重领窗口内可重复领取，窗口结束返回可识别错误码", async (t) => {
   let time = 0;
   const f = await fixture(t, {

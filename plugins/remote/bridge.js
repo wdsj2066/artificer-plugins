@@ -1,4 +1,6 @@
 import http from "node:http";
+import { gzip } from "node:zlib";
+import { promisify } from "node:util";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, basename } from "node:path";
 import {
@@ -19,6 +21,11 @@ const fail = (status, message, code, extra = {}) =>
   Object.assign(new Error(message), { status, code }, extra);
 const isValidHash = (value) =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+const gzipAsync = promisify(gzip);
+// 大 JSON（消息历史、插件/会话清单）压缩后再过手机网络，流式对话保持原样透传。
+const GZIP_MIN_BYTES = 1024;
+const acceptsGzip = (req) =>
+  /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
 // 仅对显式请求分页的列表在桥接层分页，避免向手机传输完整资源。
 export function pageResource(payload, key, params) {
   const data = payload.data ?? payload;
@@ -33,10 +40,60 @@ export function pageResource(payload, key, params) {
   const result = { ...(Array.isArray(data) ? {} : data), [key]: items.slice(offset, offset + limit), total: items.length, hasMore: offset + limit < items.length };
   return payload.data ? { ...payload, data: result } : result;
 }
+// 手机端历史消息默认不传工具结果与思考正文，展开“已工作”时再按 messageId 取回。
+export function stripMessageDetails(payload) {
+  const stripMessage = (message) => {
+    const metadata = message?.metadata;
+    if (!metadata || typeof metadata !== "object") return message;
+    if (!("tool_result" in metadata) && !("reasoning_content" in metadata))
+      return message;
+    const next = { ...metadata };
+    if ("tool_result" in metadata) {
+      delete next.tool_result;
+      next.tool_result_remote = true;
+    }
+    if ("reasoning_content" in metadata) {
+      delete next.reasoning_content;
+      next.reasoning_remote = true;
+    }
+    return { ...message, metadata: next };
+  };
+  if (Array.isArray(payload?.data?.messages))
+    return {
+      ...payload,
+      data: {
+        ...payload.data,
+        messages: payload.data.messages.map(stripMessage),
+      },
+    };
+  if (Array.isArray(payload?.messages))
+    return { ...payload, messages: payload.messages.map(stripMessage) };
+  return payload;
+}
 export function allowedPath(method, path) {
   // 仅代理已审阅业务路由，管理 Remote 的路由不对手机开放。
   if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return false;
   if (method === "GET" && path.split("?")[0] === "/api/plugins") return true;
+  if (
+    method === "GET" &&
+    /^\/api\/sessions\/[a-zA-Z0-9_-]+\/message-details$/.test(
+      path.split("?")[0],
+    )
+  ) {
+    if (!path.includes("?")) return false;
+    const params = new URLSearchParams(path.slice(path.indexOf("?") + 1));
+    const roundId = params.get("roundId") || "";
+    const ids = (params.get("messageIds") || "").split(",").filter(Boolean);
+    return (
+      /^[a-zA-Z0-9_-]+$/.test(roundId) &&
+      ids.length > 0 &&
+      ids.length <= 50 &&
+      ids.every((id) => /^[a-zA-Z0-9_-]+$/.test(id)) &&
+      [...params.keys()].every((key) =>
+        ["roundId", "messageIds"].includes(key),
+      )
+    );
+  }
   if (
     ["GET", "PUT"].includes(method) &&
     /^\/api\/plugins\/(?!remote\/)[a-zA-Z0-9_-]+\/settings$/.test(path)
@@ -103,12 +160,27 @@ export function createBridge({
     if (detected) return { origin: detected, source: "auto" };
     return { origin: "http://127.0.0.1:8080", source: "default" };
   }
-  const json = (res, status, data) => {
-    res.writeHead(status, {
+  const json = async (res, status, data) => {
+    const body = Buffer.from(JSON.stringify(data));
+    const headers = {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
-    });
-    res.end(JSON.stringify(data));
+      Vary: "Accept-Encoding",
+    };
+    if (res.req && body.length >= GZIP_MIN_BYTES && acceptsGzip(res.req)) {
+      try {
+        const compressed = await gzipAsync(body);
+        res.writeHead(status, {
+          ...headers,
+          "Content-Encoding": "gzip",
+          "Content-Length": compressed.length,
+        });
+        res.end(compressed);
+        return;
+      } catch {}
+    }
+    res.writeHead(status, { ...headers, "Content-Length": body.length });
+    res.end(body);
   };
   async function body(req) {
     const chunks = [];
@@ -352,7 +424,47 @@ export function createBridge({
         const pageKey = req.method === "GET" && upstreamUrl.searchParams.has("remoteLimit")
           ? ({ "/api/workspaces": "workspaces", "/api/config/tools": "tools", "/api/config/model-providers": "modelProviders", "/api/agents": "agents", "/api/plugins": "plugins", "/api/sessions": "sessions" })[upstreamUrl.pathname] : null;
         const pageParams = new URLSearchParams(upstreamUrl.searchParams);
-        for (const key of ["remoteLimit", "remoteOffset", "remoteWorkspace", "remoteSearch"]) upstreamUrl.searchParams.delete(key);
+        const lightMessages =
+          req.method === "GET" &&
+          upstreamUrl.pathname.endsWith("/messages") &&
+          upstreamUrl.searchParams.has("remoteLight");
+        for (const key of ["remoteLimit", "remoteOffset", "remoteWorkspace", "remoteSearch", "remoteLight"]) upstreamUrl.searchParams.delete(key);
+        const detailMatch =
+          req.method === "GET" &&
+          /^\/api\/sessions\/([a-zA-Z0-9_-]+)\/message-details$/.test(
+            upstreamUrl.pathname,
+          );
+        if (detailMatch) {
+          const roundId = upstreamUrl.searchParams.get("roundId");
+          const ids = new Set(
+            String(upstreamUrl.searchParams.get("messageIds") || "")
+              .split(",")
+              .filter(Boolean)
+              .slice(0, 50),
+          );
+          const detailUrl = new URL(
+            `/api/sessions/${detailMatch[1]}/messages`,
+            target.origin,
+          );
+          detailUrl.searchParams.set("roundId", roundId);
+          const detailRes = await fetchImpl(detailUrl, {
+            method: "GET",
+            headers,
+            signal: controller.signal,
+            redirect: "error",
+          });
+          if (!detailRes.ok)
+            throw fail(detailRes.status, "消息详情读取失败", "E_UPSTREAM");
+          const detailPayload = await detailRes.json();
+          const messages = (detailPayload?.data?.messages || [])
+            .filter((message) => ids.has(message.id))
+            .map((message) => ({
+              id: message.id,
+              metadata: message.metadata || {},
+            }));
+          await json(res, 200, { success: true, data: { messages } });
+          return;
+        }
         const upstream = await fetchImpl(upstreamUrl, {
           method: req.method,
           headers,
@@ -362,15 +474,31 @@ export function createBridge({
         });
         if (pageKey && upstream.ok) {
           const payload = await upstream.json();
-          json(res, upstream.status, pageResource(payload, pageKey, pageParams));
+          await json(
+            res,
+            upstream.status,
+            pageResource(payload, pageKey, pageParams),
+          );
           return;
         }
-        res.writeHead(upstream.status, {
-          "Content-Type":
-            upstream.headers.get("content-type") || "application/json",
+        if (lightMessages && upstream.ok) {
+          const payload = await upstream.json();
+          await json(res, upstream.status, stripMessageDetails(payload));
+          return;
+        }
+        const contentType =
+          upstream.headers.get("content-type") || "application/json";
+        const compressJson =
+          req.method === "GET" &&
+          !entry.streaming &&
+          contentType.includes("application/json") &&
+          acceptsGzip(req);
+        const responseHeaders = {
+          "Content-Type": contentType,
           "Cache-Control": "no-store",
           "X-Accel-Buffering": "no",
           "X-Content-Type-Options": "nosniff",
+          ...(compressJson ? { Vary: "Accept-Encoding" } : {}),
           ...(upstream.headers.get("content-disposition")
             ? {
                 "Content-Disposition": upstream.headers.get(
@@ -378,7 +506,36 @@ export function createBridge({
                 ),
               }
             : {}),
-        });
+        };
+        if (compressJson) {
+          // 仅聚合普通 JSON 响应；对话流和文件下载继续逐块透传，避免延迟首包。
+          const chunks = [];
+          let rawLength = 0;
+          for await (const chunk of upstream.body || []) {
+            if (clientClosed) break;
+            rawLength += chunk.length;
+            chunks.push(chunk);
+          }
+          if (clientClosed || res.destroyed) return;
+          const raw = Buffer.concat(chunks, rawLength);
+          if (raw.length >= GZIP_MIN_BYTES) {
+            const compressed = await gzipAsync(raw);
+            res.writeHead(upstream.status, {
+              ...responseHeaders,
+              "Content-Encoding": "gzip",
+              "Content-Length": compressed.length,
+            });
+            res.end(compressed);
+            return;
+          }
+          res.writeHead(upstream.status, {
+            ...responseHeaders,
+            "Content-Length": raw.length,
+          });
+          res.end(raw);
+          return;
+        }
+        res.writeHead(upstream.status, responseHeaders);
         // 手机断线后继续消费电脑流，保持本地订阅；上游终态或插件停用后释放。
         if (upstream.body)
           for await (const chunk of upstream.body) {
