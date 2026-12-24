@@ -119,14 +119,26 @@ test("配对码重复提交幂等且会过期，批准后同码失效，恶意�
 });
 test("桥接仅开放业务路径，拒绝管理路径与编码路径逃逸", () => {
   assert.ok(allowedPath("POST", "/api/chat/stream"));
+  assert.ok(allowedPath("GET", "/api/plugins/platform"));
+  assert.ok(
+    allowedPath("GET", "/api/plugins/install/history?offset=0&limit=20"),
+  );
+  assert.ok(allowedPath("POST", "/api/plugins/install/start"));
+  assert.ok(allowedPath("POST", "/api/plugins/install/cancel"));
+  assert.ok(allowedPath("POST", "/api/plugins/puzzle/toggle"));
+  assert.ok(allowedPath("DELETE", "/api/plugins/puzzle"));
   for (const p of [
     "/api/plugins/remote/pairing",
+    "/api/plugins/remote/toggle",
+    "/api/plugins/remote",
     "/api/config/raw",
     "/api/config/token/regenerate",
     "/api/sessions/../plugins",
     "/api/sessions/%2e%2e",
   ])
     assert.equal(allowedPath("GET", p), false);
+  assert.equal(allowedPath("POST", "/api/plugins/remote/toggle"), false);
+  assert.equal(allowedPath("DELETE", "/api/plugins/remote"), false);
 });
 test("手机断开后仍消费上游任务流，插件关闭时释放", async (t) => {
   let endUpstream,
@@ -428,6 +440,40 @@ test("轻量消息历史移除工具结果与思考正文，展开时可按消�
       null,
       headers,
     )).status === 404,
+  );
+});
+
+test("本机运行引导令牌可换取设备凭据，错误令牌与未启用时拒绝", async (t) => {
+  const f = await fixture(t, {
+    bootstrapToken: "local-secret",
+    fetchImpl: async () => Response.json({ success: true, data: { sessions: [] } }),
+  });
+  const bad = await f.call("/remote/local-bootstrap", "POST", {
+    token: "wrong",
+    name: "本地环境",
+  });
+  assert.equal(bad.status, 403);
+  assert.equal(bad.data.code, "E_BOOTSTRAP_INVALID");
+  const good = await f.call("/remote/local-bootstrap", "POST", {
+    token: "local-secret",
+    name: "本地环境",
+  });
+  assert.equal(good.status, 200);
+  assert.ok(good.data.token);
+  assert.ok(good.data.hostId);
+  const headers = {
+    Authorization: `Bearer ${good.data.token}`,
+    "X-Artificer-Host": good.data.hostId,
+  };
+  assert.equal(
+    (await f.call("/api/sessions", "GET", null, headers)).status,
+    200,
+  );
+  const disabled = await fixture(t);
+  assert.equal(
+    (await disabled.call("/remote/local-bootstrap", "POST", { token: "x" }))
+      .status,
+    404,
   );
 });
 

@@ -74,6 +74,31 @@ export function allowedPath(method, path) {
   // 仅代理已审阅业务路由，管理 Remote 的路由不对手机开放。
   if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return false;
   if (method === "GET" && path.split("?")[0] === "/api/plugins") return true;
+  const pluginPath = path.split("?")[0];
+  if (
+    method === "GET" &&
+    ["/api/plugins/platform", "/api/plugins/install/history"].includes(
+      pluginPath,
+    )
+  )
+    return true;
+  if (
+    method === "POST" &&
+    ["/api/plugins/install/start", "/api/plugins/install/cancel"].includes(
+      pluginPath,
+    )
+  )
+    return true;
+  if (
+    method === "POST" &&
+    /^\/api\/plugins\/(?!remote\/)[a-zA-Z0-9_-]+\/toggle$/.test(pluginPath)
+  )
+    return true;
+  if (
+    method === "DELETE" &&
+    /^\/api\/plugins\/(?!remote$)[a-zA-Z0-9_-]+$/.test(pluginPath)
+  )
+    return true;
   if (
     method === "GET" &&
     /^\/api\/sessions\/[a-zA-Z0-9_-]+\/message-details$/.test(
@@ -139,6 +164,7 @@ export function createBridge({
   uploadRoot,
   lookupUpstream,
   ensureUpstream,
+  bootstrapToken = "",
 }) {
   let hostId = store.get("hostId");
   if (!hostId) {
@@ -357,6 +383,35 @@ export function createBridge({
           });
         }
         return json(res, 200, { state: item.state });
+      }
+      if (req.method === "POST" && path === "/remote/local-bootstrap") {
+        // 仅内置本地环境使用：手机端从原生私有存储取一次性令牌换设备凭据。
+        if (!bootstrapToken)
+          throw fail(404, "未启用本机运行引导", "E_NOT_FOUND");
+        const input = JSON.parse((await body(req)).toString());
+        const provided = Buffer.from(String(input.token || ""));
+        const expected = Buffer.from(bootstrapToken);
+        if (
+          provided.length !== expected.length ||
+          !timingSafeEqual(provided, expected)
+        )
+          throw fail(403, "本机运行引导令牌无效", "E_BOOTSTRAP_INVALID");
+        const token = secret();
+        const device = {
+          id: randomUUID(),
+          name: String(input.name || "本地环境").slice(0, 80),
+          tokenHash: hash(token),
+          createdAt: now(),
+        };
+        const all = devices();
+        all.push(device);
+        store.set("devices", all);
+        return json(res, 200, {
+          hostId,
+          token,
+          deviceId: device.id,
+          name: device.name,
+        });
       }
       const device = authenticate(req);
       if (active.size >= 64) throw fail(429, "连接过多，请稍后重试");

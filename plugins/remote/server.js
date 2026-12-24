@@ -24,7 +24,7 @@ function reachable(host, port, timeout = 800) {
 export async function register(ctx) {
   // 使用接收管理请求的实际套接字，避免 Host 头中的 IPv4/IPv6 别名
   // 把上游切到宿主没有监听的地址；旧宿主缺少套接字信息时才使用 Host。
-  let detectedUpstream = "";
+  let detectedUpstream = String(process.env.ARTIFICER_REMOTE_UPSTREAM || "");
   const persistPort = (port) => {
     try {
       if (ctx.getStore().get("upstreamPort") !== port)
@@ -73,6 +73,8 @@ export async function register(ctx) {
     return [...ports];
   };
   const probeUpstream = async () => {
+    // 本机运行时显式指定了上游地址时不再猜测，避免误连其他本机插件端口。
+    if (String(process.env.ARTIFICER_REMOTE_UPSTREAM || "").trim()) return;
     const candidates = [];
     const fromEnv = Number(process.env.API_PORT);
     if (Number.isInteger(fromEnv) && fromEnv > 0 && fromEnv <= 65535)
@@ -124,6 +126,7 @@ export async function register(ctx) {
     settings: () => ctx.getSettings(),
     lookupUpstream: () => detectedUpstream,
     ensureUpstream,
+    bootstrapToken: process.env.ARTIFICER_LOCAL_BOOTSTRAP_TOKEN || "",
     uploadRoot: join(
       process.env.APPDATA || homedir(),
       "Artificer",
@@ -131,12 +134,13 @@ export async function register(ctx) {
     ),
   });
   const cfg = ctx.getSettings();
-  const port = Number(cfg.port || 8091);
+  const port = Number(process.env.ARTIFICER_REMOTE_PORT || cfg.port || 8091);
+  const listenHost = process.env.ARTIFICER_REMOTE_HOST || cfg.host || "0.0.0.0";
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw new Error("Remote 端口必须为 1024–65535");
   await new Promise((resolve, reject) => {
     bridge.server.once("error", reject);
-    bridge.server.listen(port, cfg.host || "0.0.0.0", resolve);
+    bridge.server.listen(port, listenHost, resolve);
   });
   bridge.server.on("error", (error) =>
     ctx.logger.error("Remote 服务错误", error.message),
