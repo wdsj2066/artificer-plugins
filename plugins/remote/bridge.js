@@ -106,7 +106,8 @@ export function allowedPath(method, path) {
     return true;
   if (
     method === "GET" &&
-    /^\/plugins-dist\/[a-zA-Z0-9_./-]+$/.test(pluginPath) &&
+    (/^\/plugins-dist\/[a-zA-Z0-9_./-]+$/.test(pluginPath) ||
+      /^\/api\/plugin-assets\/[a-zA-Z0-9_./-]+$/.test(pluginPath)) &&
     !pluginPath.includes("..")
   )
     return true;
