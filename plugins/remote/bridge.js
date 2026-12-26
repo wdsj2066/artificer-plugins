@@ -172,6 +172,16 @@ export function allowedPath(method, path) {
       !/%2e|%2f|%5c/i.test(filePath)
     );
   }
+  if (method === "GET" && pathname === "/api/system/browse") {
+    if (queryAt < 0) return true;
+    const params = new URLSearchParams(path.slice(queryAt + 1));
+    const dirPath = params.get("path") || "";
+    return (
+      [...params.keys()].every((key) => key === "path") &&
+      !/[\x00-\x1f]/.test(dirPath) &&
+      !dirPath.replace(/\\/g, "/").split("/").includes("..")
+    );
+  }
   return !path.includes("..") && !/%2e|%2f|%5c/i.test(path);
 }
 export function createBridge({
