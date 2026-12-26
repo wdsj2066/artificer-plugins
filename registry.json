@@ -20,7 +20,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/agent-mcp",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/agent-mcp-v0.1.11/agent-mcp-0.1.11.zip",
-      "sha256": "a4023b81fa499012137f86ce52eb145ad3fd87cb65016619140c4c9e2b77573d"
+      "sha256": "d79a3735dfa5a245a163e714b7579441cf5e0150b08b1df6c55ac5220d4ce390"
     },
     {
       "id": "answer-export",
@@ -63,7 +63,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/browser-automation",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/browser-automation-v2.5.3/browser-automation-2.5.3.zip",
-      "sha256": "3c96c6c6ecf34cd67791a72368c7305987ec3b0507e993a82b6d1a242ea9d385"
+      "sha256": "df9f3b2b2d98f1893aa077c393617bb8ae99bf025d76177aa6ea7d0cc67cc3d8"
     },
     {
       "id": "channel-feishu",
@@ -84,7 +84,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/channel-feishu",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/channel-feishu-v1.2.2/channel-feishu-1.2.2.zip",
-      "sha256": "90a52f957ae0f6526be48c5e415f7755b78023ff113833f4f4d19cc462c4242b"
+      "sha256": "c235a32ce7809ca4181549169297579ee8009fed69961fb6b4ff1c94987fc3a0"
     },
     {
       "id": "channel-wecom",
@@ -106,7 +106,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/channel-wecom",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/channel-wecom-v1.2.2/channel-wecom-1.2.2.zip",
-      "sha256": "196ca99a5baca493455450c0ecb5b844be72cf2b2af339db0aa35cf9a9d5346d"
+      "sha256": "849740fea4d408400b0a131512ab3593347eea2c5dfe1aee024677f9f00a13c5"
     },
     {
       "id": "codex-import",
@@ -129,7 +129,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/codex-import",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/codex-import-v0.1.0/codex-import-0.1.0.zip",
-      "sha256": "3f0967a5116e9d2c1c3e32ca4a0133aeaecc0dac50181c6096ca7e88b3d2b752"
+      "sha256": "91decb409665197efa3f5d0289d10b8e75d1bc70690923e8668c4c80fce5757a"
     },
     {
       "id": "computer-use",
@@ -147,7 +147,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/computer-use",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/computer-use-v0.2.1/computer-use-0.2.1.zip",
-      "sha256": "b7045d6ce2b32e728469dc308cf7859a60e9f53eb193e05327aa845c2906ae1d"
+      "sha256": "c3d2a6d8a102fffb40afc44ec220165c0b692831fe46ee08f1c00a38a3510861"
     },
     {
       "id": "context-inspector",
@@ -170,7 +170,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/context-inspector",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/context-inspector-v0.1.1/context-inspector-0.1.1.zip",
-      "sha256": "19c8ae702c689392f12bbe5f9dd5b5f9e222d1807a6413421127ad19527ef38f"
+      "sha256": "96f9811aa3616f1c563e404cac0cd745e31fd39a8880ce39c284f733a2111c1c"
     },
     {
       "id": "fastsh-shell",
@@ -210,7 +210,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/office",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/office-v1.0.3/office-1.0.3.zip",
-      "sha256": "4b904c57c8e316b94df42eae8a964dd2030531c2d0a5c9bc040b43fe1a6c5129"
+      "sha256": "278f0dd2a210c58319c5364d1f281e453c592fcb75a39d8e680f7a074ad9d52e"
     },
     {
       "id": "plugin-builder",
@@ -230,7 +230,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/plugin-builder",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/plugin-builder-v1.0.7/plugin-builder-1.0.7.zip",
-      "sha256": "21b84728d5d3040872302cdd5e2fa95a6cb43994939a0c24a6576df746e14e8b"
+      "sha256": "eceb4d486523b89e92e766542f6cf6fbd24af92ba9cacd645ab3e4d42404ddbd"
     },
     {
       "id": "recipes",
@@ -251,7 +251,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/recipes",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/recipes-v1.0.1/recipes-1.0.1.zip",
-      "sha256": "8b224aedc4b62ea312611c48d1b487155650f052f3e2c5fbad68f7d9381d142f"
+      "sha256": "4787cb6d8a029bb2eddf4c3f7787c8b3d94c205c1bf042a2182c7b16dffdadff"
     },
     {
       "id": "remote",
@@ -274,7 +274,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/remote",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/remote-v0.1.17/remote-0.1.17.zip",
-      "sha256": "7eff58908c3cf6e39c463511948918148baff112fccb4e7aafd9be7d47d3b5dd"
+      "sha256": "d858bf6a2648adc3095dc10231f5c2d808da7f3255fd872a9bbc36a7dd85f44a"
     },
     {
       "id": "scheduler",
@@ -297,7 +297,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/scheduler",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/scheduler-v1.0.2/scheduler-1.0.2.zip",
-      "sha256": "48f70eafb6eb0740770e66342bfa4ca458d0d0a7e79af157abc6ae1205bff539"
+      "sha256": "225fe29e2e7f6df3ea67b3f1c2a1112f5e82686640bea8f0fcc23caa9651833c"
     },
     {
       "id": "session-search",
@@ -341,7 +341,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/skillhub-market",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/skillhub-market-v1.2.0/skillhub-market-1.2.0.zip",
-      "sha256": "aaa888d915e638508d4477c662883118054eeb8c5f9cbf55ae2d82e4d1d0b933"
+      "sha256": "3873d5d8d35a8258752de7064fe3914442c316fc605953b0e0730215bbaa42ac"
     },
     {
       "id": "statistics",
@@ -361,7 +361,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/statistics",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/statistics-v1.0.2/statistics-1.0.2.zip",
-      "sha256": "658984437e9ee2348cb52ce94734e90bb73eaef9941d1abc6dfc8e2a8cde2bf2"
+      "sha256": "043deff84f7e09c51b4439b83a850cb02b839b77f996b516e20fdfb19a574d80"
     },
     {
       "id": "terminal",
@@ -384,7 +384,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/terminal",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/terminal-v1.0.1/terminal-1.0.1.zip",
-      "sha256": "01c120fd38e97b529ed8cb30220984c50da90f9ce04d4f6413a49d36e10685a0"
+      "sha256": "aae79ff591094954168e45cbe8ceec56b5aeeca076615c9ceee44ac99b22e63f"
     },
     {
       "id": "token-usage",
@@ -401,7 +401,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/token-usage",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/token-usage-v1.1.1/token-usage-1.1.1.zip",
-      "sha256": "16402af13f7d42ea8ac40e4e5a818d2a4e6d8271e32044f668d2d5e63ab8b0bd"
+      "sha256": "12f3a61ebc7aff854a0b5d8c173a7de9b167318fceb7ac072f1085169bfa166b"
     },
     {
       "id": "trace-viewer",
@@ -423,7 +423,7 @@
       },
       "repositoryUrl": "https://github.com/wdsj2066/artificer-plugins/tree/main/plugins/trace-viewer",
       "downloadUrl": "https://github.com/wdsj2066/artificer-plugins/releases/download/trace-viewer-v1.0.1/trace-viewer-1.0.1.zip",
-      "sha256": "ba53ac424308b90cd3c2f6d0fb94878c4f2316b7859fa18e3cb1ec5c1d9e57ad"
+      "sha256": "2e6172cdcb716d46604c46a9b4c3915977d767c9a5c8812c93a34ba6f505c802"
     },
     {
       "id": "ui-compiler-vue",
