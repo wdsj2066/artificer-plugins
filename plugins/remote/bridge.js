@@ -95,6 +95,22 @@ export function allowedPath(method, path) {
   )
     return true;
   if (
+    method === "POST" &&
+    /^\/api\/plugins\/(?!remote\/)[a-zA-Z0-9_-]+\/build$/.test(pluginPath)
+  )
+    return true;
+  if (
+    method === "GET" &&
+    /^\/api\/plugins\/[a-zA-Z0-9_-]+\/icon$/.test(pluginPath)
+  )
+    return true;
+  if (
+    method === "GET" &&
+    /^\/plugins-dist\/[a-zA-Z0-9_./-]+$/.test(pluginPath) &&
+    !pluginPath.includes("..")
+  )
+    return true;
+  if (
     method === "DELETE" &&
     /^\/api\/plugins\/(?!remote$)[a-zA-Z0-9_-]+$/.test(pluginPath)
   )
